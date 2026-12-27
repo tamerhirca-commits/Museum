@@ -1,0 +1,2526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Atelier Studio — Painting App</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        studio: {
+                            950: '#121214',
+                            900: '#1a1a1e',
+                            850: '#222227',
+                            800: '#2b2b31',
+                            700: '#3a3a42',
+                            600: '#52525c',
+                            400: '#9e9ea9',
+                            300: '#c4c4ce',
+                            200: '#e2e2e8',
+                            100: '#f4f4f7',
+                        },
+                        ochre: {
+                            400: '#f5b041',
+                            500: '#d98c2b',
+                            600: '#b8701b',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        /* Custom studio styling for sliders, scrollbars, and touch handling */
+        html, body {
+            overscroll-behavior: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Sleek custom range sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 6px;
+            border-radius: 9999px;
+            background: #2b2b31;
+            border: 1px solid #3a3a42;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 9999px;
+            background: #f5b041;
+            border: 2px solid #1a1a1e;
+            margin-top: -6px;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+            transition: transform 0.12s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type="range"]::-moz-range-track {
+            height: 6px;
+            border-radius: 9999px;
+            background: #2b2b31;
+            border: 1px solid #3a3a42;
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 9999px;
+            background: #f5b041;
+            border: 2px solid #1a1a1e;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Custom color input */
+        input[type="color"] {
+            -webkit-appearance: none;
+            border: none;
+            padding: 0;
+            background: none;
+            cursor: pointer;
+        }
+        input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+        input[type="color"]::-webkit-color-swatch {
+            border: 2px solid #3a3a42;
+            border-radius: 0.5rem;
+        }
+
+        /* Subtle dark studio scrollbar */
+        .studio-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .studio-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .studio-scroll::-webkit-scrollbar-thumb {
+            background: #3a3a42;
+            border-radius: 9999px;
+        }
+        .studio-scroll::-webkit-scrollbar-thumb:hover {
+            background: #52525c;
+        }
+
+        /* Canvas container touch lock */
+        #paintCanvasDisplay {
+            touch-action: none;
+        }
+
+        /* Studio backdrop subtle radial ambient lighting */
+        .studio-wall {
+            background: radial-gradient(circle at 50% 42%, #2a2826 0%, #17171a 72%, #111113 100%);
+        }
+    </style>
+</head>
+<body class="bg-studio-950 text-studio-200 font-sans h-screen w-screen overflow-hidden flex flex-col">
+
+    <!-- ==================== TOP STUDIO HEADER ==================== -->
+    <header class="h-14 bg-studio-900 border-b border-studio-800 px-3 sm:px-4 flex items-center justify-between shrink-0 z-30">
+        <!-- Brand & Mobile Sidebar Toggle -->
+        <div class="flex items-center gap-2.5">
+            <button id="mobileMenuBtn" class="lg:hidden p-2 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700 text-studio-200 transition" title="Toggle Studio Controls" aria-label="Toggle Studio Controls">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
+            </button>
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-ochre-400 to-ochre-600 flex items-center justify-center shadow-md">
+                    <svg class="w-4 h-4 text-studio-950" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M20.71 4.63l-1.34-1.34c-.39-.39-1.02-.39-1.41 0L9 12.25 11.75 15l8.96-8.96c.39-.39.39-1.02 0-1.41zM7 14c-1.66 0-3 1.34-3 3 0 1.31-1.16 2-2 2 .92 1.22 2.49 2 4 2 2.21 0 4-1.79 4-4 0-1.66-1.34-3-3-3z"/>
+                    </svg>
+                </div>
+                <div class="leading-tight">
+                    <h1 class="text-sm sm:text-base font-semibold tracking-tight text-white">Atelier Studio</h1>
+                    <p id="canvasSummaryBadge" class="text-[11px] text-studio-400 hidden sm:block">Single &bull; 80 &times; 60 cm</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Center Status Pill (Wet Paint Flow Indicator) -->
+        <div id="wetStatusPill" class="flex items-center gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-studio-850 border border-studio-700 text-[11px] sm:text-xs text-studio-400 transition-all" title="Wet paint can be smudged or lifted. Click Dry to cure paint.">
+            <span id="wetIndicatorDot" class="w-2 h-2 rounded-full bg-studio-600 transition-colors"></span>
+            <span id="wetIndicatorText">Paint Dry</span>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <button id="undoBtn" class="p-2 sm:px-2.5 sm:py-1.5 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700 text-studio-200 disabled:opacity-35 disabled:pointer-events-none transition flex items-center gap-1.5 text-xs font-medium" title="Undo (Ctrl+Z)">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 14l-4-4 4-4"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 10h11a4 4 0 110 8h-1"/>
+                </svg>
+                <span class="hidden sm:inline">Undo</span>
+            </button>
+            <button id="redoBtn" class="p-2 sm:px-2.5 sm:py-1.5 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700 text-studio-200 disabled:opacity-35 disabled:pointer-events-none transition flex items-center gap-1.5 text-xs font-medium" title="Redo (Ctrl+Shift+Z)">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 14l4-4-4-4"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 10H8a4 4 0 100 8h1"/>
+                </svg>
+                <span class="hidden sm:inline">Redo</span>
+            </button>
+
+            <div class="h-5 w-px bg-studio-700 mx-0.5 hidden sm:block"></div>
+
+            <button id="dryPaintBtn" class="px-2.5 py-1.5 rounded-lg bg-studio-850 hover:bg-studio-800 border border-studio-700 text-studio-200 transition text-xs font-medium flex items-center gap-1.5" title="Cure & dry all wet paint permanently">
+                <svg class="w-4 h-4 text-ochre-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                </svg>
+                <span class="hidden sm:inline">Dry</span>
+            </button>
+
+            <button id="clearPaintBtn" class="px-2.5 py-1.5 rounded-lg bg-studio-850 hover:bg-red-950/60 hover:border-red-800/70 border border-studio-700 text-studio-200 transition text-xs font-medium" title="Wipe upper paint back to base layer">
+                Wipe
+            </button>
+
+            <button id="exportBtn" class="px-3 py-1.5 rounded-lg bg-ochre-500 hover:bg-ochre-400 text-studio-950 font-semibold text-xs transition shadow-sm flex items-center gap-1.5" title="Download painting as PNG">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
+                </svg>
+                <span class="hidden sm:inline">Export</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN WORKSPACE ==================== -->
+    <div class="flex-1 flex overflow-hidden relative">
+
+        <!-- Mobile Backdrop for Sidebar Drawer -->
+        <div id="mobileBackdrop" class="fixed inset-0 bg-black/60 z-20 hidden lg:hidden"></div>
+
+        <!-- ==================== LEFT STUDIO SIDEBAR ==================== -->
+        <aside id="studioSidebar" class="fixed lg:static inset-y-0 left-0 top-14 lg:top-0 w-80 max-w-[88vw] bg-studio-900 border-r border-studio-800 flex flex-col z-30 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out shadow-2xl lg:shadow-none">
+
+            <!-- Sidebar Navigation Tabs -->
+            <div class="grid grid-cols-3 p-2 gap-1 bg-studio-950/60 border-b border-studio-800 shrink-0">
+                <button data-tab="paint" class="tab-btn active-tab py-2 px-2 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 bg-studio-800 text-ochre-400 shadow-sm">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                    </svg>
+                    Paint
+                </button>
+                <button data-tab="base" class="tab-btn py-2 px-2 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 text-studio-400 hover:text-studio-200 hover:bg-studio-850">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/>
+                    </svg>
+                    Base
+                </button>
+                <button data-tab="canvas" class="tab-btn py-2 px-2 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 text-studio-400 hover:text-studio-200 hover:bg-studio-850">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 4v16M15 4v16"/>
+                    </svg>
+                    Canvas
+                </button>
+            </div>
+
+            <!-- Scrollable Panel Body -->
+            <div class="flex-1 overflow-y-auto studio-scroll p-4 space-y-5">
+
+                <!-- ==================== TAB 1: PAINT & EFFECTS ==================== -->
+                <div id="tab-paint" class="tab-panel space-y-5">
+
+                    <!-- Applicators Section -->
+                    <section>
+                        <div class="flex items-center justify-between mb-2">
+                            <h2 class="text-[11px] font-semibold uppercase tracking-wider text-studio-400">Applicators</h2>
+                            <span class="text-[10px] text-studio-400">Keys 1–3</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <!-- Bold Brush -->
+                            <button data-tool="bold" class="tool-btn p-2.5 rounded-xl border border-ochre-500 bg-ochre-500/15 text-ochre-400 flex flex-col items-center gap-1.5 transition hover:bg-studio-800">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 19c2-1 3-3 3.5-5.5C8 11 10 9 13 9l6-6 2 2-6 6c0 3-2 5-4.5 5.5C8 17 6 18 4 19z"/>
+                                </svg>
+                                <span class="text-[11px] font-medium">Bold Brush</span>
+                            </button>
+                            <!-- Fine Brush -->
+                            <button data-tool="fine" class="tool-btn p-2.5 rounded-xl border border-studio-700 bg-studio-850 text-studio-200 flex flex-col items-center gap-1.5 transition hover:bg-studio-800">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M18.5 3.5l2 2-11 11-3.5 1 1-3.5 11.5-10.5z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 19l-1 1"/>
+                                </svg>
+                                <span class="text-[11px] font-medium">Fine Brush</span>
+                            </button>
+                            <!-- Spatula -->
+                            <button data-tool="spatula" class="tool-btn p-2.5 rounded-xl border border-studio-700 bg-studio-850 text-studio-200 flex flex-col items-center gap-1.5 transition hover:bg-studio-800">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 20l5-5m0 0l2-2m-2 2l3 3 9-12-4-4-12 9 3 3z"/>
+                                </svg>
+                                <span class="text-[11px] font-medium">Spatula</span>
+                            </button>
+                        </div>
+                    </section>
+
+                    <!-- Effects Section (Strictly Smudge & Lift) -->
+                    <section>
+                        <div class="flex items-center justify-between mb-2">
+                            <h2 class="text-[11px] font-semibold uppercase tracking-wider text-studio-400">Effects</h2>
+                            <span class="text-[10px] text-studio-400">Keys 4–5</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <!-- Smudge -->
+                            <button data-tool="smudge" class="tool-btn p-2.5 rounded-xl border border-studio-700 bg-studio-850 text-studio-200 flex items-center justify-center gap-2 transition hover:bg-studio-800">
+                                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 16c2-4 5-8 10-9-1 5-4 8-8 10M5 19c1.5-1 3.5-1.5 6-1.5"/>
+                                </svg>
+                                <div class="text-left leading-tight">
+                                    <div class="text-xs font-medium">Smudge</div>
+                                    <div class="text-[10px] text-studio-400">Blend wet</div>
+                                </div>
+                            </button>
+                            <!-- Lift Paint with Spatula -->
+                            <button data-tool="lift" class="tool-btn p-2.5 rounded-xl border border-studio-700 bg-studio-850 text-studio-200 flex items-center justify-center gap-2 transition hover:bg-studio-800">
+                                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 17h16M7 14l7-8 4 3-6 5H7z"/>
+                                </svg>
+                                <div class="text-left leading-tight">
+                                    <div class="text-xs font-medium">Spatula Lift</div>
+                                    <div class="text-[10px] text-studio-400">Gentle lift</div>
+                                </div>
+                            </button>
+                        </div>
+                    </section>
+
+                    <!-- Active Tool Controls -->
+                    <section class="bg-studio-850/70 rounded-xl p-3.5 border border-studio-800 space-y-4">
+                        <!-- Tool Size -->
+                        <div>
+                            <div class="flex justify-between items-center mb-1.5">
+                                <label for="brushSizeRange" class="text-xs font-medium text-studio-200">Tool Size</label>
+                                <span id="brushSizeVal" class="text-xs font-mono text-ochre-400">34 px</span>
+                            </div>
+                            <input id="brushSizeRange" type="range" min="3" max="120" value="34" class="w-full">
+                        </div>
+
+                        <!-- Amount Applied / Pressure Control -->
+                        <div>
+                            <div class="flex justify-between items-center mb-1.5">
+                                <label id="amountLabel" for="paintAmountRange" class="text-xs font-medium text-studio-200">Paint Amount</label>
+                                <span id="paintAmountVal" class="text-xs font-mono text-ochre-400">55% &bull; Buttery</span>
+                            </div>
+                            <input id="paintAmountRange" type="range" min="5" max="100" value="55" class="w-full">
+                            <!-- Visual scale guide -->
+                            <div id="amountScaleGuide" class="flex justify-between text-[10px] text-studio-400 mt-1 px-0.5">
+                                <span id="amountScaleLow">Dry</span>
+                                <span id="amountScaleMid">Buttery</span>
+                                <span id="amountScaleHigh" class="text-ochre-400 font-medium">Heavy / Flows</span>
+                            </div>
+                        </div>
+
+                        <!-- Spatula Angle (visible when spatula or lift is selected) -->
+                        <div id="spatulaAngleWrapper" class="hidden pt-1 border-t border-studio-800">
+                            <div class="flex justify-between items-center mb-1.5">
+                                <label for="spatulaAngleRange" class="text-xs font-medium text-studio-200">Blade Angle</label>
+                                <span id="spatulaAngleVal" class="text-xs font-mono text-ochre-400">Auto</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <input id="spatulaAngleRange" type="range" min="0" max="180" value="35" class="w-full">
+                                <button id="autoAngleBtn" class="px-2 py-1 rounded-md text-[10px] font-semibold bg-ochre-500/20 text-ochre-400 border border-ochre-500/50 shrink-0">Auto</button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Paint Color Palette -->
+                    <section class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-[11px] font-semibold uppercase tracking-wider text-studio-400">Pigment Color</h2>
+                            <span id="paintHexLabel" class="text-[11px] font-mono text-studio-400">#C84B31</span>
+                        </div>
+
+                        <div class="flex items-center gap-3">
+                            <input id="paintColorPicker" type="color" value="#c84b31" class="w-12 h-11 rounded-lg shrink-0">
+                            <div class="flex-1 text-xs text-studio-400 leading-snug">
+                                Choose any pigment or pick from traditional studio oils below.
+                            </div>
+                        </div>
+
+                        <!-- Traditional Artist Pigments -->
+                        <div id="studioSwatches" class="grid grid-cols-7 gap-1.5 pt-1">
+                            <!-- Populated by JS -->
+                        </div>
+                    </section>
+                </div>
+
+                <!-- ==================== TAB 2: BASE LAYER ==================== -->
+                <div id="tab-base" class="tab-panel hidden space-y-5">
+                    <div class="p-3 rounded-xl bg-studio-850/60 border border-studio-800 text-xs text-studio-400 leading-relaxed">
+                        The <strong class="text-studio-200">Base Layer</strong> forms your canvas ground. Gentle passes with <strong class="text-ochre-400">Spatula Lift</strong> reveal this ground beneath wet paint.
+                    </div>
+
+                    <!-- Base Color -->
+                    <section class="space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-[11px] font-semibold uppercase tracking-wider text-studio-400">Ground Color</h2>
+                            <span id="baseHexLabel" class="text-[11px] font-mono text-studio-400">#EFE8DC</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <input id="baseColorPicker" type="color" value="#efe8dc" class="w-12 h-11 rounded-lg shrink-0">
+                            <div id="basePresets" class="flex-1 grid grid-cols-5 gap-1.5">
+                                <!-- Ground presets populated by JS -->
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Base Layer Style -->
+                    <section class="space-y-2">
+                        <h2 class="text-[11px] font-semibold uppercase tracking-wider text-studio-400">Ground Style</h2>
+                        <div class="grid grid-cols-1 gap-2">
+                            <button data-base-mode="uniform" class="base-mode-btn p-3 rounded-xl border border-ochre-500 bg-ochre-500/15 text-left transition flex items-center justify-between">
+                                <div>
+                                    <div class="text-xs font-semibold text-ochre-400">Uniform</div>
+                                    <div class="text-[11px] text-studio-400">Even gesso priming with subtle linen weave</div>
+                                </div>
+                                <span class="w-3 h-3 rounded-full bg-ochre-400 shrink-0"></span>
+                            </button>
+
+                            <button data-base-mode="patches" class="base-mode-btn p-3 rounded-xl border border-studio-700 bg-studio-850 text-left transition hover:bg-studio-800 flex items-center justify-between">
+                                <div>
+                                    <div class="text-xs font-semibold text-studio-200">Patches</div>
+                                    <div class="text-[11px] text-studio-400">Layered broad color blocks &amp; tonal patches</div>
+                                </div>
+                                <span class="w-3 h-3 rounded-full bg-studio-700 shrink-0"></span>
+                            </button>
+
+                            <button data-base-mode="variation" class="base-mode-btn p-3 rounded-xl border border-studio-700 bg-studio-850 text-left transition hover:bg-studio-800 flex items-center justify-between">
+                                <div>
+                                    <div class="text-xs font-semibold text-studio-200">Color Variation</div>
+                                    <div class="text-[11px] text-studio-400">Mottled scumbled wash with warm/cool shifts</div>
+                                </div>
+                                <span class="w-3 h-3 rounded-full bg-studio-700 shrink-0"></span>
+                            </button>
+                        </div>
+                    </section>
+
+                    <!-- Variation Intensity -->
+                    <section id="baseVariationSection" class="bg-studio-850/70 rounded-xl p-3.5 border border-studio-800 space-y-3">
+                        <div>
+                            <div class="flex justify-between items-center mb-1.5">
+                                <label for="baseVarRange" class="text-xs font-medium text-studio-200">Color / Patch Variation</label>
+                                <span id="baseVarVal" class="text-xs font-mono text-ochre-400">45%</span>
+                            </div>
+                            <input id="baseVarRange" type="range" min="10" max="100" value="45" class="w-full">
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between items-center mb-1.5">
+                                <label for="baseScaleRange" class="text-xs font-medium text-studio-200">Texture Scale</label>
+                                <span id="baseScaleVal" class="text-xs font-mono text-ochre-400">Medium</span>
+                            </div>
+                            <input id="baseScaleRange" type="range" min="1" max="10" value="5" class="w-full">
+                        </div>
+                    </section>
+
+                    <!-- Apply Base Action -->
+                    <button id="applyBaseBtn" class="w-full py-2.5 px-4 rounded-xl bg-ochre-500 hover:bg-ochre-400 text-studio-950 font-semibold text-xs transition shadow-md flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                        </svg>
+                        Apply Base Layer
+                    </button>
+                </div>
+
+                <!-- ==================== TAB 3: CANVAS & FORMAT ==================== -->
+                <div id="tab-canvas" class="tab-panel hidden space-y-5">
+
+                    <!-- Panel Format Presets -->
+                    <section class="space-y-2">
+                        <h2 class="text-[11px] font-semibold uppercase tracking-wider text-studio-400">Panel Format</h2>
+                        <div class="grid grid-cols-3 gap-2">
+                            <!-- Single -->
+                            <button data-format="single" class="format-btn p-2.5 rounded-xl border border-ochre-500 bg-ochre-500/15 text-ochre-400 flex flex-col items-center gap-2 transition">
+                                <div class="w-10 h-8 border-2 border-current rounded-sm bg-current/15"></div>
+                                <span class="text-[11px] font-semibold">Single</span>
+                            </button>
+
+                            <!-- Triptych -->
+                            <button data-format="triptych" class="format-btn p-2.5 rounded-xl border border-studio-700 bg-studio-850 text-studio-200 flex flex-col items-center gap-2 transition hover:bg-studio-800">
+                                <div class="w-12 h-8 flex gap-0.5">
+                                    <div class="w-1/4 h-full border-2 border-current rounded-[2px] bg-current/15"></div>
+                                    <div class="w-1/2 h-full border-2 border-current rounded-[2px] bg-current/15"></div>
+                                    <div class="w-1/4 h-full border-2 border-current rounded-[2px] bg-current/15"></div>
+                                </div>
+                                <span class="text-[11px] font-semibold">Triptych</span>
+                            </button>
+
+                            <!-- Predella -->
+                            <button data-format="predella" class="format-btn p-2.5 rounded-xl border border-studio-700 bg-studio-850 text-studio-200 flex flex-col items-center gap-2 transition hover:bg-studio-800">
+                                <div class="w-11 h-8 flex flex-col gap-0.5">
+                                    <div class="w-full h-3/4 border-2 border-current rounded-[2px] bg-current/15"></div>
+                                    <div class="w-full h-1/4 border-2 border-current rounded-[2px] bg-current/15"></div>
+                                </div>
+                                <span class="text-[11px] font-semibold">Predella</span>
+                            </button>
+                        </div>
+                    </section>
+
+                    <!-- Parametric Dimensions -->
+                    <section class="bg-studio-850/70 rounded-xl p-3.5 border border-studio-800 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs font-semibold text-studio-200">Parametric Size (cm)</h3>
+                            <span id="aspectRatioLabel" class="text-[11px] font-mono text-studio-400">4 : 3</span>
+                        </div>
+
+                        <!-- Width -->
+                        <div>
+                            <div class="flex justify-between items-center mb-1.5">
+                                <label for="widthCmRange" class="text-xs text-studio-300">Width</label>
+                                <div class="flex items-center gap-1">
+                                    <input id="widthCmInput" type="number" min="20" max="240" value="80" class="w-14 bg-studio-900 border border-studio-700 rounded-md px-1.5 py-0.5 text-right text-xs font-mono text-ochre-400 focus:outline-none focus:border-ochre-500">
+                                    <span class="text-[11px] text-studio-400">cm</span>
+                                </div>
+                            </div>
+                            <input id="widthCmRange" type="range" min="20" max="240" value="80" class="w-full">
+                        </div>
+
+                        <!-- Height -->
+                        <div>
+                            <div class="flex justify-between items-center mb-1.5">
+                                <label for="heightCmRange" class="text-xs text-studio-300">Height</label>
+                                <div class="flex items-center gap-1">
+                                    <input id="heightCmInput" type="number" min="20" max="240" value="60" class="w-14 bg-studio-900 border border-studio-700 rounded-md px-1.5 py-0.5 text-right text-xs font-mono text-ochre-400 focus:outline-none focus:border-ochre-500">
+                                    <span class="text-[11px] text-studio-400">cm</span>
+                                </div>
+                            </div>
+                            <input id="heightCmRange" type="range" min="20" max="240" value="60" class="w-full">
+                        </div>
+
+                        <!-- Format-specific Parametric Sliders -->
+                        <div id="triptychParams" class="hidden pt-2 border-t border-studio-800 space-y-3">
+                            <div>
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label for="centerRatioRange" class="text-xs text-studio-300">Center Panel Share</label>
+                                    <span id="centerRatioVal" class="text-xs font-mono text-ochre-400">50%</span>
+                                </div>
+                                <input id="centerRatioRange" type="range" min="33" max="64" value="50" class="w-full">
+                            </div>
+                            <div>
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label for="panelGapRange" class="text-xs text-studio-300">Panel Gap</label>
+                                    <span id="panelGapVal" class="text-xs font-mono text-ochre-400">2.5%</span>
+                                </div>
+                                <input id="panelGapRange" type="range" min="1" max="6" step="0.5" value="2.5" class="w-full">
+                            </div>
+                        </div>
+
+                        <div id="predellaParams" class="hidden pt-2 border-t border-studio-800 space-y-3">
+                            <div>
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label for="predellaRatioRange" class="text-xs text-studio-300">Predella Strip Height</label>
+                                    <span id="predellaRatioVal" class="text-xs font-mono text-ochre-400">22%</span>
+                                </div>
+                                <input id="predellaRatioRange" type="range" min="12" max="38" value="22" class="w-full">
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs text-studio-300">Predella Divisions</span>
+                                <div class="flex gap-1">
+                                    <button data-pdiv="1" class="pdiv-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-ochre-500/20 text-ochre-400 border border-ochre-500/60">1</button>
+                                    <button data-pdiv="3" class="pdiv-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-studio-900 text-studio-400 border border-studio-700 hover:text-studio-200">3</button>
+                                    <button data-pdiv="5" class="pdiv-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-studio-900 text-studio-400 border border-studio-700 hover:text-studio-200">5</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Quick Standard Sizes -->
+                        <div class="pt-2 border-t border-studio-800">
+                            <div class="text-[10px] uppercase tracking-wider text-studio-400 mb-2">Quick Dimensions</div>
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <button data-preset="60x60" class="preset-size-btn py-1.5 px-2 rounded-lg bg-studio-900 hover:bg-studio-800 border border-studio-700 text-[11px] text-studio-300 transition">60&times;60</button>
+                                <button data-preset="80x60" class="preset-size-btn py-1.5 px-2 rounded-lg bg-studio-900 hover:bg-studio-800 border border-studio-700 text-[11px] text-studio-300 transition">80&times;60</button>
+                                <button data-preset="120x70" class="preset-size-btn py-1.5 px-2 rounded-lg bg-studio-900 hover:bg-studio-800 border border-studio-700 text-[11px] text-studio-300 transition">120&times;70</button>
+                                <button data-preset="140x80" class="preset-size-btn py-1.5 px-2 rounded-lg bg-studio-900 hover:bg-studio-800 border border-studio-700 text-[11px] text-studio-300 transition">140&times;80</button>
+                                <button data-preset="90x110" class="preset-size-btn py-1.5 px-2 rounded-lg bg-studio-900 hover:bg-studio-800 border border-studio-700 text-[11px] text-studio-300 transition">90&times;110</button>
+                                <button data-preset="160x45" class="preset-size-btn py-1.5 px-2 rounded-lg bg-studio-900 hover:bg-studio-800 border border-studio-700 text-[11px] text-studio-300 transition">160&times;45</button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <button id="applyFormatBtn" class="w-full py-2.5 px-4 rounded-xl bg-ochre-500 hover:bg-ochre-400 text-studio-950 font-semibold text-xs transition shadow-md flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                        Update Canvas Format
+                    </button>
+                </div>
+
+            </div>
+
+            <!-- Compact Bottom Hint -->
+            <div class="p-3 border-t border-studio-800 bg-studio-950/50 text-[11px] text-studio-400 flex items-center justify-between shrink-0">
+                <span>Tip: Use <kbd class="px-1 py-0.5 rounded bg-studio-800 text-studio-200 font-mono text-[10px]">[</kbd> <kbd class="px-1 py-0.5 rounded bg-studio-800 text-studio-200 font-mono text-[10px]">]</kbd> for size</span>
+                <span id="activeToolBadge" class="text-ochre-400 font-medium">Bold Brush</span>
+            </div>
+        </aside>
+
+        <!-- ==================== CANVAS EASEL STAGE ==================== -->
+        <main id="canvasStage" class="flex-1 studio-wall relative overflow-hidden flex items-center justify-center p-4 sm:p-8">
+            <!-- Responsive Display Canvas -->
+            <canvas id="paintCanvasDisplay" class="block cursor-none rounded-md"></canvas>
+
+            <!-- Floating Custom Brush / Spatula Cursor Preview -->
+            <div id="customCursor" class="pointer-events-none fixed z-40 hidden" style="transform: translate(-50%, -50%);">
+                <div id="cursorShape" class="border border-white/90 shadow-[0_0_0_1px_rgba(0,0,0,0.65)] transition-transform duration-75"></div>
+            </div>
+
+            <!-- Toast Notification Banner -->
+            <div id="toastBox" class="pointer-events-none fixed bottom-5 right-5 z-50 transform translate-y-4 opacity-0 transition-all duration-200 bg-studio-900/95 border border-studio-700 text-studio-100 text-xs font-medium px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-ochre-400"></span>
+                <span id="toastText">Ready</span>
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== APPLICATION LOGIC ==================== -->
+    <script>
+        (() => {
+            'use strict';
+
+            /* =====================================================================
+             * 1. APPLICATION STATE & CONFIGURATION
+             * ===================================================================== */
+            const MAX_LOGICAL_DIM = 1040;
+            const MAX_UNDO_STEPS = 20;
+
+            const state = {
+                // Active painting tool: 'bold' | 'fine' | 'spatula' | 'smudge' | 'lift'
+                tool: 'bold',
+                brushSize: 34,
+                paintAmount: 55,           // 5..100 (>62 triggers active wet paint flow)
+                paintColor: '#c84b31',
+                spatulaAngleDeg: 35,
+                autoSpatulaAngle: true,
+
+                // Base layer settings
+                baseColor: '#efe8dc',
+                baseMode: 'uniform',       // 'uniform' | 'patches' | 'variation'
+                baseVariation: 45,         // 10..100
+                baseScale: 5,              // 1..10
+
+                // Parametric canvas settings
+                format: 'single',          // 'single' | 'triptych' | 'predella'
+                widthCm: 80,
+                heightCm: 60,
+                triptychCenterPct: 50,     // 33..64
+                panelGapPct: 2.5,          // 1..6
+                predellaHeightPct: 22,     // 12..38
+                predellaDivisions: 1,      // 1 | 3 | 5
+
+                // Logical artwork dimensions & computed panel rects
+                artW: 960,
+                artH: 720,
+                panels: [],                // [{ x, y, w, h }]
+
+                // Display transform (screen CSS pixels <-> logical artwork coords)
+                displayScale: 1,
+                artOffsetX: 0,
+                artOffsetY: 0,
+
+                // Pointer interaction state
+                isDrawing: false,
+                lastPt: null,
+                strokeAngle: 0.6,
+                strokeModifiedCanvas: false,
+
+                // Wet paint state & gravity flow runners
+                flowRunners: [],
+                hasWetPaint: false,
+                needsComposite: true,
+
+                // Premultiplied RGBA smudge pickup buffer
+                smudgeBuf: null,
+                smudgeDiam: 0,
+                smudgeActive: false,
+            };
+
+            const STUDIO_SWATCHES = [
+                { name: 'Titanium White', hex: '#f7f5f0' },
+                { name: 'Naples Yellow', hex: '#f3d27a' },
+                { name: 'Yellow Ochre', hex: '#d49b35' },
+                { name: 'Cadmium Orange', hex: '#e06d2b' },
+                { name: 'Vermilion Red', hex: '#c84b31' },
+                { name: 'Alizarin Crimson', hex: '#8c2233' },
+                { name: 'Burnt Sienna', hex: '#8b4726' },
+                { name: 'Raw Umber', hex: '#5c4632' },
+                { name: 'Sap Green', hex: '#4f6d3a' },
+                { name: 'Viridian', hex: '#286e60' },
+                { name: 'Cerulean Blue', hex: '#3a7ca5' },
+                { name: 'Ultramarine', hex: '#233b7a' },
+                { name: 'Paynes Grey', hex: '#39414a' },
+                { name: 'Ivory Black', hex: '#1c1b1d' }
+            ];
+
+            const BASE_PRESETS = [
+                { name: 'Gesso Cream', hex: '#efe8dc' },
+                { name: 'Raw Linen', hex: '#d7c6ab' },
+                { name: 'Warm Imprimatura', hex: '#b6906b' },
+                { name: 'Venetian Earth', hex: '#7c4c3a' },
+                { name: 'Slate Ground', hex: '#3b4048' }
+            ];
+
+            /* =====================================================================
+             * 2. OFFSCREEN & DISPLAY CANVASES
+             * ===================================================================== */
+            const displayCanvas = document.getElementById('paintCanvasDisplay');
+            const displayCtx = displayCanvas.getContext('2d');
+            const canvasStage = document.getElementById('canvasStage');
+
+            // Layered painting buffers:
+            // baseCanvas -> dryPaintCanvas (cured) -> paintCanvas (active wet paint)
+            const baseCanvas = document.createElement('canvas');
+            const baseCtx = baseCanvas.getContext('2d', { willReadFrequently: true });
+
+            // Permanently cured/dried paint layer (immune to Smudge & Spatula Lift)
+            const dryPaintCanvas = document.createElement('canvas');
+            const dryPaintCtx = dryPaintCanvas.getContext('2d');
+
+            // Active wet paint layer (flows, can be smudged, and can be gently lifted)
+            const paintCanvas = document.createElement('canvas');
+            const paintCtx = paintCanvas.getContext('2d', { willReadFrequently: true });
+
+            // Subtle impasto sheen buffers (dried + wet)
+            const dryReliefCanvas = document.createElement('canvas');
+            const dryReliefCtx = dryReliefCanvas.getContext('2d');
+
+            const reliefCanvas = document.createElement('canvas');
+            const reliefCtx = reliefCanvas.getContext('2d');
+
+            // Procedural woven linen texture pattern
+            const weaveCanvas = document.createElement('canvas');
+            const weaveCtx = weaveCanvas.getContext('2d');
+            let weavePattern = null;
+
+            // Undo / Redo history stacks
+            const undoStack = [];
+            const redoStack = [];
+
+            /* =====================================================================
+             * 3. COLOR & MATH UTILITIES
+             * ===================================================================== */
+            function clamp(val, min, max) {
+                return Math.max(min, Math.min(max, val));
+            }
+
+            function hexToRgb(hex) {
+                const clean = hex.replace('#', '');
+                const num = parseInt(clean, 16);
+                return {
+                    r: (num >> 16) & 255,
+                    g: (num >> 8) & 255,
+                    b: num & 255
+                };
+            }
+
+            function rgbToHsl(r, g, b) {
+                const rn = r / 255;
+                const gn = g / 255;
+                const bn = b / 255;
+                const max = Math.max(rn, gn, bn);
+                const min = Math.min(rn, gn, bn);
+                let h = 0;
+                let s = 0;
+                const l = (max + min) / 2;
+
+                if (max !== min) {
+                    const d = max - min;
+                    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+                    switch (max) {
+                        case rn: h = (gn - bn) / d + (gn < bn ? 6 : 0); break;
+                        case gn: h = (bn - rn) / d + 2; break;
+                        case bn: h = (rn - gn) / d + 4; break;
+                    }
+                    h /= 6;
+                }
+                return { h: h * 360, s: s * 100, l: l * 100 };
+            }
+
+            function hslToCss(h, s, l, a = 1) {
+                const hh = ((h % 360) + 360) % 360;
+                const ss = clamp(s, 0, 100);
+                const ll = clamp(l, 0, 100);
+                return `hsla(${hh.toFixed(1)}, ${ss.toFixed(1)}%, ${ll.toFixed(1)}%, ${a})`;
+            }
+
+            function gcd(a, b) {
+                let x = Math.abs(Math.round(a));
+                let y = Math.abs(Math.round(b));
+                while (y) {
+                    const t = y;
+                    y = x % y;
+                    x = t;
+                }
+                return x || 1;
+            }
+
+            function cloneCanvas(src) {
+                const c = document.createElement('canvas');
+                c.width = src.width;
+                c.height = src.height;
+                c.getContext('2d').drawImage(src, 0, 0);
+                return c;
+            }
+
+            /* =====================================================================
+             * 4. LINEN WEAVE GENERATOR & PANEL LAYOUT ENGINE
+             * ===================================================================== */
+            function buildLinenWeavePattern() {
+                weaveCanvas.width = 24;
+                weaveCanvas.height = 24;
+                weaveCtx.clearRect(0, 0, 24, 24);
+
+                for (let y = 0; y < 24; y += 3) {
+                    weaveCtx.fillStyle = y % 6 === 0 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.035)';
+                    weaveCtx.fillRect(0, y, 24, 1.5);
+                }
+                for (let x = 0; x < 24; x += 3) {
+                    weaveCtx.fillStyle = x % 6 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.03)';
+                    weaveCtx.fillRect(x, 0, 1.5, 24);
+                }
+                weavePattern = displayCtx.createPattern(weaveCanvas, 'repeat');
+            }
+
+            /**
+             * Computes logical artwork dimensions and parametric panel rectangles
+             * for Single, Triptych, and Predella formats.
+             */
+            function computePanelLayout() {
+                const wCm = clamp(Number(state.widthCm) || 80, 20, 240);
+                const hCm = clamp(Number(state.heightCm) || 60, 20, 240);
+                state.widthCm = wCm;
+                state.heightCm = hCm;
+
+                const ratio = wCm / hCm;
+                if (ratio >= 1) {
+                    state.artW = MAX_LOGICAL_DIM;
+                    state.artH = Math.max(220, Math.round(MAX_LOGICAL_DIM / ratio));
+                } else {
+                    state.artH = MAX_LOGICAL_DIM;
+                    state.artW = Math.max(220, Math.round(MAX_LOGICAL_DIM * ratio));
+                }
+
+                const W = state.artW;
+                const H = state.artH;
+                const panels = [];
+
+                if (state.format === 'single') {
+                    panels.push({ x: 0, y: 0, w: W, h: H });
+                } else if (state.format === 'triptych') {
+                    const gapPx = Math.max(8, Math.round(W * (state.panelGapPct / 100)));
+                    const availW = Math.max(60, W - gapPx * 2);
+                    const centerW = Math.round(availW * (state.triptychCenterPct / 100));
+                    const sideW = Math.floor((availW - centerW) / 2);
+                    const rightX = sideW + gapPx + centerW + gapPx;
+                    const rightW = W - rightX;
+
+                    panels.push({ x: 0, y: 0, w: sideW, h: H });
+                    panels.push({ x: sideW + gapPx, y: 0, w: centerW, h: H });
+                    panels.push({ x: rightX, y: 0, w: rightW, h: H });
+                } else if (state.format === 'predella') {
+                    const gapY = Math.max(8, Math.round(H * 0.025));
+                    const availH = Math.max(60, H - gapY);
+                    const predH = Math.round(availH * (state.predellaHeightPct / 100));
+                    const mainH = availH - predH;
+
+                    // Main upper altarpiece panel
+                    panels.push({ x: 0, y: 0, w: W, h: mainH });
+
+                    // Lower predella narrative compartment(s)
+                    const divs = state.predellaDivisions;
+                    const gapX = divs > 1 ? Math.max(6, Math.round(W * 0.014)) : 0;
+                    const totalSubW = W - gapX * (divs - 1);
+                    const subW = Math.floor(totalSubW / divs);
+                    const py = mainH + gapY;
+
+                    for (let i = 0; i < divs; i++) {
+                        const px = i * (subW + gapX);
+                        const pw = (i === divs - 1) ? (W - px) : subW;
+                        panels.push({ x: px, y: py, w: pw, h: predH });
+                    }
+                }
+
+                state.panels = panels;
+                updateHeaderBadges();
+            }
+
+            /**
+             * Clips a canvas context to either a single panel index or all active panels.
+             */
+            function clipToPanels(ctx, panelIdx = -1) {
+                ctx.beginPath();
+                if (panelIdx >= 0 && state.panels[panelIdx]) {
+                    const p = state.panels[panelIdx];
+                    ctx.rect(p.x, p.y, p.w, p.h);
+                } else {
+                    for (const p of state.panels) {
+                        ctx.rect(p.x, p.y, p.w, p.h);
+                    }
+                }
+                ctx.clip();
+            }
+
+            /**
+             * Finds which panel contains logical coordinates (x, y), or -1 if in a gap.
+             */
+            function findPanelAt(x, y) {
+                for (let i = 0; i < state.panels.length; i++) {
+                    const p = state.panels[i];
+                    if (x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h) {
+                        return i;
+                    }
+                }
+                return -1;
+            }
+
+            /* =====================================================================
+             * 5. BASE LAYER GENERATOR (Uniform, Patches, Color Variation)
+             * ===================================================================== */
+            function renderBaseLayer(recordHistory = true) {
+                baseCtx.clearRect(0, 0, state.artW, state.artH);
+                const rgb = hexToRgb(state.baseColor);
+                const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
+                const varAmt = state.baseVariation / 100; // 0.1..1.0
+                const scaleFactor = 0.5 + (state.baseScale / 10) * 1.4;
+
+                for (let idx = 0; idx < state.panels.length; idx++) {
+                    const p = state.panels[idx];
+                    baseCtx.save();
+                    baseCtx.beginPath();
+                    baseCtx.rect(p.x, p.y, p.w, p.h);
+                    baseCtx.clip();
+
+                    // 1. Solid ground coat
+                    baseCtx.fillStyle = state.baseColor;
+                    baseCtx.fillRect(p.x, p.y, p.w, p.h);
+
+                    // 2. Mode-specific painterly ground variations
+                    if (state.baseMode === 'uniform') {
+                        // Subtle hand-primed gesso brushwork sheen
+                        const brushBands = 32;
+                        for (let i = 0; i < brushBands; i++) {
+                            const y = p.y + (i / brushBands) * p.h;
+                            const deltaL = (Math.random() - 0.5) * 3.5;
+                            baseCtx.fillStyle = hslToCss(hsl.h, hsl.s, hsl.l + deltaL, 0.12);
+                            baseCtx.fillRect(p.x, y, p.w, p.h / brushBands + 2);
+                        }
+                    } else if (state.baseMode === 'patches') {
+                        // Broad layered tonal & chromatic patches
+                        const patchCount = Math.round(28 / scaleFactor) + 12;
+                        for (let i = 0; i < patchCount; i++) {
+                            const pw = (p.w * (0.14 + Math.random() * 0.28)) * scaleFactor;
+                            const ph = (p.h * (0.12 + Math.random() * 0.26)) * scaleFactor;
+                            const cx = p.x + Math.random() * p.w;
+                            const cy = p.y + Math.random() * p.h;
+                            const rot = (Math.random() - 0.5) * 0.7;
+
+                            const dh = (Math.random() - 0.5) * 34 * varAmt;
+                            const ds = (Math.random() - 0.4) * 26 * varAmt;
+                            const dl = (Math.random() - 0.5) * 28 * varAmt;
+                            const alpha = 0.24 + Math.random() * 0.34;
+
+                            baseCtx.save();
+                            baseCtx.translate(cx, cy);
+                            baseCtx.rotate(rot);
+                            baseCtx.fillStyle = hslToCss(hsl.h + dh, hsl.s + ds, hsl.l + dl, alpha);
+
+                            // Soft-edged organic painterly patch rectangle
+                            const r = Math.min(pw, ph) * 0.18;
+                            baseCtx.beginPath();
+                            baseCtx.roundRect(-pw / 2, -ph / 2, pw, ph, r);
+                            baseCtx.fill();
+                            baseCtx.restore();
+                        }
+                    } else if (state.baseMode === 'variation') {
+                        // Scumbled organic color variation with warm/cool atmospheric washes
+                        const washCount = Math.round(55 / scaleFactor) + 24;
+                        for (let i = 0; i < washCount; i++) {
+                            const cx = p.x + Math.random() * p.w;
+                            const cy = p.y + Math.random() * p.h;
+                            const rad = Math.min(p.w, p.h) * (0.12 + Math.random() * 0.28) * scaleFactor;
+
+                            const warmShift = Math.random() > 0.5 ? 1 : -1;
+                            const dh = warmShift * (12 + Math.random() * 34) * varAmt;
+                            const ds = (Math.random() - 0.25) * 32 * varAmt;
+                            const dl = (Math.random() - 0.5) * 26 * varAmt;
+
+                            const grad = baseCtx.createRadialGradient(cx, cy, rad * 0.08, cx, cy, rad);
+                            grad.addColorStop(0, hslToCss(hsl.h + dh, hsl.s + ds, hsl.l + dl, 0.22 + varAmt * 0.22));
+                            grad.addColorStop(0.65, hslToCss(hsl.h + dh * 0.5, hsl.s + ds * 0.5, hsl.l + dl * 0.5, 0.09));
+                            grad.addColorStop(1, hslToCss(hsl.h, hsl.s, hsl.l, 0));
+
+                            baseCtx.fillStyle = grad;
+                            baseCtx.beginPath();
+                            baseCtx.arc(cx, cy, rad, 0, Math.PI * 2);
+                            baseCtx.fill();
+                        }
+
+                        // Fine dry-brush mottling speckles
+                        const speckCount = 180;
+                        for (let i = 0; i < speckCount; i++) {
+                            const sx = p.x + Math.random() * p.w;
+                            const sy = p.y + Math.random() * p.h;
+                            const sr = (2 + Math.random() * 12) * scaleFactor;
+                            const dl = (Math.random() - 0.5) * 24 * varAmt;
+                            baseCtx.fillStyle = hslToCss(hsl.h + (Math.random() - 0.5) * 22 * varAmt, hsl.s, hsl.l + dl, 0.08);
+                            baseCtx.beginPath();
+                            baseCtx.arc(sx, sy, sr, 0, Math.PI * 2);
+                            baseCtx.fill();
+                        }
+                    }
+
+                    // 3. Subtle panel edge vignette simulating stretched canvas depth
+                    const edgeGrad = baseCtx.createLinearGradient(p.x, p.y, p.x + p.w, p.y + p.h);
+                    edgeGrad.addColorStop(0, 'rgba(255,255,255,0.04)');
+                    edgeGrad.addColorStop(0.5, 'rgba(0,0,0,0)');
+                    edgeGrad.addColorStop(1, 'rgba(0,0,0,0.06)');
+                    baseCtx.fillStyle = edgeGrad;
+                    baseCtx.fillRect(p.x, p.y, p.w, p.h);
+
+                    baseCtx.restore();
+                }
+
+                state.needsComposite = true;
+                if (recordHistory) {
+                    pushHistory('Base layer updated');
+                }
+            }
+
+            /**
+             * Rebuilds all logical offscreen canvases when format or dimensions change.
+             */
+            function rebuildCanvasBuffers(preservePaint = false) {
+                let prevDryPaint = null;
+                let prevDryRelief = null;
+                let prevPaint = null;
+                let prevRelief = null;
+                const hadWet = state.hasWetPaint;
+
+                if (preservePaint && paintCanvas.width > 0 && paintCanvas.height > 0) {
+                    prevDryPaint = cloneCanvas(dryPaintCanvas);
+                    prevDryRelief = cloneCanvas(dryReliefCanvas);
+                    prevPaint = cloneCanvas(paintCanvas);
+                    prevRelief = cloneCanvas(reliefCanvas);
+                }
+
+                computePanelLayout();
+
+                baseCanvas.width = state.artW;
+                baseCanvas.height = state.artH;
+                dryPaintCanvas.width = state.artW;
+                dryPaintCanvas.height = state.artH;
+                dryReliefCanvas.width = state.artW;
+                dryReliefCanvas.height = state.artH;
+                paintCanvas.width = state.artW;
+                paintCanvas.height = state.artH;
+                reliefCanvas.width = state.artW;
+                reliefCanvas.height = state.artH;
+
+                // Stop any active flow runners from previous geometry
+                state.flowRunners = [];
+                state.hasWetPaint = preservePaint ? hadWet : false;
+                updateWetIndicator();
+
+                // Generate fresh base layer matching the new panel layout
+                renderBaseLayer(false);
+
+                // Re-project existing dry & wet paint cleanly onto the new panels if requested
+                if (prevPaint) {
+                    dryPaintCtx.save();
+                    clipToPanels(dryPaintCtx);
+                    dryPaintCtx.drawImage(prevDryPaint, 0, 0, state.artW, state.artH);
+                    dryPaintCtx.restore();
+
+                    dryReliefCtx.save();
+                    clipToPanels(dryReliefCtx);
+                    dryReliefCtx.drawImage(prevDryRelief, 0, 0, state.artW, state.artH);
+                    dryReliefCtx.restore();
+
+                    paintCtx.save();
+                    clipToPanels(paintCtx);
+                    paintCtx.drawImage(prevPaint, 0, 0, state.artW, state.artH);
+                    paintCtx.restore();
+
+                    reliefCtx.save();
+                    clipToPanels(reliefCtx);
+                    reliefCtx.drawImage(prevRelief, 0, 0, state.artW, state.artH);
+                    reliefCtx.restore();
+                }
+
+                resizeDisplayCanvas();
+                state.needsComposite = true;
+            }
+
+            /* =====================================================================
+             * 6. APPLICATORS, WET PAINT FLOW, SMUDGE & GENTLE SPATULA LIFT
+             * ===================================================================== */
+            function getSpatulaAngle() {
+                if (state.autoSpatulaAngle) {
+                    return state.strokeAngle + Math.PI * 0.5;
+                }
+                return (state.spatulaAngleDeg * Math.PI) / 180;
+            }
+
+            /**
+             * Spawns gravity-driven wet paint flow runners when Paint Amount > 62%.
+             */
+            function maybeSpawnFlow(x, y, radius, hexColor, amountNorm, panelIdx) {
+                if (amountNorm <= 0.62 || panelIdx < 0) return;
+
+                const excess = (amountNorm - 0.62) / 0.38; // 0..1
+                const spawnChance = 0.05 + excess * 0.24;
+                if (Math.random() > spawnChance) return;
+                if (state.flowRunners.length >= 160) return;
+
+                const rgb = hexToRgb(hexColor);
+                const dripRadius = clamp(radius * (0.14 + Math.random() * 0.22), 1.6, 9.5);
+
+                state.flowRunners.push({
+                    x: x + (Math.random() - 0.5) * radius * 0.85,
+                    y: y + (Math.random() - 0.2) * radius * 0.4,
+                    r: dripRadius,
+                    rgb,
+                    vy: 0.45 + excess * 1.65 + Math.random() * 0.5,
+                    vx: (Math.random() - 0.5) * 0.14,
+                    volume: 28 + excess * 95 + Math.random() * 45,
+                    panelIdx
+                });
+                updateWetIndicator();
+            }
+
+            /**
+             * Advances all active wet paint flow drips along gravity within their panel.
+             */
+            function stepWetPaintFlow() {
+                if (state.flowRunners.length === 0) return;
+
+                let movedAny = false;
+                for (let i = state.flowRunners.length - 1; i >= 0; i--) {
+                    const f = state.flowRunners[i];
+                    const panel = state.panels[f.panelIdx];
+                    if (!panel || f.volume <= 0.8) {
+                        state.flowRunners.splice(i, 1);
+                        continue;
+                    }
+
+                    const prevX = f.x;
+                    const prevY = f.y;
+
+                    // Organic wobble as heavy oil/acrylic runs down canvas tooth
+                    f.vx += (Math.random() - 0.5) * 0.08;
+                    f.vx *= 0.85;
+                    f.vy = clamp(f.vy * 0.992, 0.22, 2.8);
+
+                    f.x = clamp(f.x + f.vx, panel.x + f.r, panel.x + panel.w - f.r);
+                    f.y += f.vy;
+
+                    // Stop cleanly at bottom edge of panel
+                    if (f.y >= panel.y + panel.h - f.r) {
+                        f.y = panel.y + panel.h - f.r;
+                        f.volume = 0;
+                    }
+
+                    const taper = clamp(f.volume / 55, 0.35, 1.0);
+                    const curR = Math.max(1.0, f.r * taper);
+
+                    paintCtx.save();
+                    clipToPanels(paintCtx, f.panelIdx);
+                    paintCtx.strokeStyle = `rgba(${f.rgb.r},${f.rgb.g},${f.rgb.b},${(0.75 + taper * 0.2).toFixed(2)})`;
+                    paintCtx.lineWidth = curR * 2;
+                    paintCtx.lineCap = 'round';
+                    paintCtx.beginPath();
+                    paintCtx.moveTo(prevX, prevY);
+                    paintCtx.lineTo(f.x, f.y);
+                    paintCtx.stroke();
+
+                    // Rounded wet meniscus droplet tip
+                    paintCtx.fillStyle = `rgba(${f.rgb.r},${f.rgb.g},${f.rgb.b},0.92)`;
+                    paintCtx.beginPath();
+                    paintCtx.arc(f.x, f.y, curR * 1.08, 0, Math.PI * 2);
+                    paintCtx.fill();
+                    paintCtx.restore();
+
+                    // Glossy wet highlight along the bead
+                    reliefCtx.save();
+                    clipToPanels(reliefCtx, f.panelIdx);
+                    reliefCtx.fillStyle = `rgba(255,255,255,${(0.14 * taper).toFixed(3)})`;
+                    reliefCtx.beginPath();
+                    reliefCtx.arc(f.x - curR * 0.25, f.y - curR * 0.25, curR * 0.45, 0, Math.PI * 2);
+                    reliefCtx.fill();
+                    reliefCtx.restore();
+
+                    f.volume -= (0.65 + f.vy * 0.42);
+                    movedAny = true;
+                }
+
+                if (movedAny) {
+                    state.needsComposite = true;
+                }
+                if (state.flowRunners.length === 0) {
+                    updateWetIndicator();
+                }
+            }
+
+            /**
+             * Applies a Bold Brush multi-bristle impasto stamp at (x, y).
+             */
+            function stampBoldBrush(x, y, angle, pressure, panelIdx) {
+                const amountNorm = state.paintAmount / 100;
+                const radius = Math.max(4, state.brushSize * 0.55 * pressure);
+                const rgb = hexToRgb(state.paintColor);
+                const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
+
+                const bristles = Math.max(7, Math.round(radius * 0.65));
+                const baseAlpha = clamp(0.18 + amountNorm * 0.72, 0.16, 0.92);
+
+                paintCtx.save();
+                clipToPanels(paintCtx, panelIdx);
+                paintCtx.translate(x, y);
+                paintCtx.rotate(angle);
+
+                // Core loaded body of stroke
+                paintCtx.fillStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${(baseAlpha * 0.52).toFixed(3)})`;
+                paintCtx.beginPath();
+                paintCtx.ellipse(0, 0, radius * 0.62, radius, 0, 0, Math.PI * 2);
+                paintCtx.fill();
+
+                // Individual bristle ridges across brush width
+                for (let i = 0; i < bristles; i++) {
+                    const frac = (i / Math.max(1, bristles - 1)) * 2 - 1; // -1..1
+                    // Dry brush skips occasional bristles
+                    if (amountNorm < 0.35 && Math.random() > amountNorm * 2.5) continue;
+
+                    const by = frac * radius * 0.92;
+                    const bx = (Math.random() - 0.5) * radius * 0.35;
+                    const brW = radius * (0.28 + Math.random() * 0.26);
+                    const brH = Math.max(1.2, (radius * 1.9) / bristles * (0.65 + amountNorm * 0.5));
+                    const lightShift = (Math.random() - 0.5) * 8;
+
+                    paintCtx.fillStyle = hslToCss(hsl.h, hsl.s, hsl.l + lightShift, baseAlpha * (0.55 + Math.random() * 0.45));
+                    paintCtx.beginPath();
+                    paintCtx.ellipse(bx, by, brW, brH * 0.65, 0, 0, Math.PI * 2);
+                    paintCtx.fill();
+                }
+                paintCtx.restore();
+
+                // Impasto specular relief on heavier loads
+                if (amountNorm > 0.38) {
+                    reliefCtx.save();
+                    clipToPanels(reliefCtx, panelIdx);
+                    reliefCtx.translate(x, y);
+                    reliefCtx.rotate(angle);
+                    reliefCtx.fillStyle = `rgba(255,255,255,${((amountNorm - 0.35) * 0.18).toFixed(3)})`;
+                    reliefCtx.beginPath();
+                    reliefCtx.ellipse(-radius * 0.1, -radius * 0.25, radius * 0.42, radius * 0.28, 0, 0, Math.PI * 2);
+                    reliefCtx.fill();
+                    reliefCtx.restore();
+                }
+
+                if (!state.hasWetPaint) {
+                    state.hasWetPaint = true;
+                    updateWetIndicator();
+                }
+                maybeSpawnFlow(x, y, radius, state.paintColor, amountNorm, panelIdx);
+            }
+
+            /**
+             * Applies a Fine Brush smooth precision round tip stamp at (x, y).
+             */
+            function stampFineBrush(x, y, pressure, panelIdx) {
+                const amountNorm = state.paintAmount / 100;
+                const radius = Math.max(1.2, state.brushSize * 0.24 * pressure);
+                const rgb = hexToRgb(state.paintColor);
+                const alpha = clamp(0.28 + amountNorm * 0.72, 0.25, 0.98);
+
+                paintCtx.save();
+                clipToPanels(paintCtx, panelIdx);
+                const grad = paintCtx.createRadialGradient(x, y, radius * 0.15, x, y, radius);
+                grad.addColorStop(0, `rgba(${rgb.r},${rgb.g},${rgb.b},${alpha.toFixed(3)})`);
+                grad.addColorStop(0.75, `rgba(${rgb.r},${rgb.g},${rgb.b},${(alpha * 0.92).toFixed(3)})`);
+                grad.addColorStop(1, `rgba(${rgb.r},${rgb.g},${rgb.b},0)`);
+                paintCtx.fillStyle = grad;
+                paintCtx.beginPath();
+                paintCtx.arc(x, y, radius, 0, Math.PI * 2);
+                paintCtx.fill();
+                paintCtx.restore();
+
+                if (amountNorm > 0.48) {
+                    reliefCtx.save();
+                    clipToPanels(reliefCtx, panelIdx);
+                    reliefCtx.fillStyle = `rgba(255,255,255,${((amountNorm - 0.45) * 0.16).toFixed(3)})`;
+                    reliefCtx.beginPath();
+                    reliefCtx.arc(x - radius * 0.2, y - radius * 0.2, radius * 0.45, 0, Math.PI * 2);
+                    reliefCtx.fill();
+                    reliefCtx.restore();
+                }
+
+                if (!state.hasWetPaint) {
+                    state.hasWetPaint = true;
+                    updateWetIndicator();
+                }
+                maybeSpawnFlow(x, y, radius * 1.4, state.paintColor, amountNorm, panelIdx);
+            }
+
+            /**
+             * Applies a Palette Knife (Spatula) flat-edge impasto stroke.
+             */
+            function stampSpatula(x, y, strokeAngle, pressure, panelIdx) {
+                const amountNorm = state.paintAmount / 100;
+                const bladeLen = Math.max(14, state.brushSize * 1.15 * pressure);
+                const bladeThick = Math.max(3, 3 + amountNorm * 5.5);
+                const bladeAngle = getSpatulaAngle();
+                const rgb = hexToRgb(state.paintColor);
+                const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
+
+                paintCtx.save();
+                clipToPanels(paintCtx, panelIdx);
+                paintCtx.translate(x, y);
+                paintCtx.rotate(bladeAngle);
+
+                const segments = 10;
+                const segW = bladeLen / segments;
+                for (let i = 0; i < segments; i++) {
+                    // Dry spatula skips uneven patches showing canvas grain
+                    if (amountNorm < 0.35 && Math.random() > amountNorm * 2.6) continue;
+                    const sx = -bladeLen * 0.5 + i * segW;
+                    const alpha = clamp(0.45 + amountNorm * 0.52 - Math.random() * 0.12, 0.3, 0.98);
+                    const lightShift = (Math.random() - 0.5) * 6;
+                    paintCtx.fillStyle = hslToCss(hsl.h, hsl.s, hsl.l + lightShift, alpha);
+                    paintCtx.fillRect(sx, -bladeThick * 0.5, segW + 0.6, bladeThick);
+                }
+
+                // Characteristic thickened impasto ridge at spatula blade ends
+                const ridgeAlpha = clamp(0.4 + amountNorm * 0.55, 0.35, 0.96);
+                paintCtx.fillStyle = hslToCss(hsl.h, hsl.s, hsl.l + 5, ridgeAlpha);
+                paintCtx.fillRect(-bladeLen * 0.5 - 1, -bladeThick * 0.55, 2.2, bladeThick * 1.1);
+                paintCtx.fillRect(bladeLen * 0.5 - 1.2, -bladeThick * 0.55, 2.2, bladeThick * 1.1);
+                paintCtx.restore();
+
+                // Sharp linear impasto specular ridge
+                if (amountNorm > 0.32) {
+                    reliefCtx.save();
+                    clipToPanels(reliefCtx, panelIdx);
+                    reliefCtx.translate(x, y);
+                    reliefCtx.rotate(bladeAngle);
+                    reliefCtx.fillStyle = `rgba(255,255,255,${((amountNorm - 0.25) * 0.26).toFixed(3)})`;
+                    reliefCtx.fillRect(-bladeLen * 0.5, -bladeThick * 0.5, bladeLen, 2);
+                    reliefCtx.restore();
+                }
+
+                if (!state.hasWetPaint) {
+                    state.hasWetPaint = true;
+                    updateWetIndicator();
+                }
+                maybeSpawnFlow(x, y, bladeLen * 0.42, state.paintColor, amountNorm, panelIdx);
+            }
+
+            /**
+             * Initializes the premultiplied RGBA Smudge pickup buffer from wet paint only.
+             * Does nothing when the painting is dry.
+             */
+            function initSmudgePickup(x, y, panelIdx) {
+                state.smudgeActive = false;
+                if (!state.hasWetPaint || panelIdx < 0) return;
+
+                const diam = clamp(Math.round(state.brushSize), 8, 120);
+                const half = diam >> 1;
+                const buf = new Float32Array(diam * diam * 4);
+                const panel = state.panels[panelIdx];
+
+                const startX = Math.round(x) - half;
+                const startY = Math.round(y) - half;
+
+                const sx = clamp(startX, 0, state.artW);
+                const sy = clamp(startY, 0, state.artH);
+                const ex = clamp(startX + diam, 0, state.artW);
+                const ey = clamp(startY + diam, 0, state.artH);
+                const rw = ex - sx;
+                const rh = ey - sy;
+
+                if (rw > 0 && rh > 0) {
+                    const img = paintCtx.getImageData(sx, sy, rw, rh).data;
+                    const offX = sx - startX;
+                    const offY = sy - startY;
+
+                    for (let j = 0; j < rh; j++) {
+                        const py = sy + j;
+                        if (py < panel.y || py >= panel.y + panel.h) continue;
+                        for (let i = 0; i < rw; i++) {
+                            const px = sx + i;
+                            if (px < panel.x || px >= panel.x + panel.w) continue;
+
+                            const srcIdx = (j * rw + i) * 4;
+                            const a = img[srcIdx + 3] / 255;
+                            if (a <= 0) continue;
+
+                            const dstIdx = ((j + offY) * diam + (i + offX)) * 4;
+                            // Premultiplied RGBA for clean fading back to base/dried layer
+                            buf[dstIdx] = img[srcIdx] * a;
+                            buf[dstIdx + 1] = img[srcIdx + 1] * a;
+                            buf[dstIdx + 2] = img[srcIdx + 2] * a;
+                            buf[dstIdx + 3] = a;
+                        }
+                    }
+                }
+
+                state.smudgeDiam = diam;
+                state.smudgeBuf = buf;
+                state.smudgeActive = true;
+            }
+
+            /**
+             * Applies one step of physically grounded wet-paint Smudge.
+             * Carried pigment naturally depletes and thins back to the underlying base/dry layer
+             * in proportion to Smudge Pressure. Has zero effect on dried paint.
+             */
+            function stampSmudge(x, y, pressure, panelIdx) {
+                if (!state.hasWetPaint || !state.smudgeActive || !state.smudgeBuf || panelIdx < 0) return;
+
+                const diam = state.smudgeDiam;
+                const half = diam * 0.5;
+                const radius = Math.max(1, half);
+                const panel = state.panels[panelIdx];
+
+                const startX = Math.round(x) - (diam >> 1);
+                const startY = Math.round(y) - (diam >> 1);
+
+                const sx = clamp(startX, 0, state.artW);
+                const sy = clamp(startY, 0, state.artH);
+                const ex = clamp(startX + diam, 0, state.artW);
+                const ey = clamp(startY + diam, 0, state.artH);
+                const rw = ex - sx;
+                const rh = ey - sy;
+                if (rw <= 0 || rh <= 0) return;
+
+                // Combined pressure (0.05..1.0): higher pressure depletes carried pigment
+                // faster and thins wet paint back down toward the base layer
+                const p = clamp((state.paintAmount / 100) * pressure, 0.05, 1.0);
+                const buf = state.smudgeBuf;
+                const imgObj = paintCtx.getImageData(sx, sy, rw, rh);
+                const data = imgObj.data;
+                const offX = sx - startX;
+                const offY = sy - startY;
+
+                let touched = false;
+
+                for (let j = 0; j < rh; j++) {
+                    const py = sy + j;
+                    if (py < panel.y || py >= panel.y + panel.h) continue;
+                    const dy = (j + offY + 0.5) - half;
+
+                    for (let i = 0; i < rw; i++) {
+                        const px = sx + i;
+                        if (px < panel.x || px >= panel.x + panel.w) continue;
+                        const dx = (i + offX + 0.5) - half;
+
+                        const distSq = dx * dx + dy * dy;
+                        if (distSq >= radius * radius) continue;
+
+                        // Smooth radial brush kernel (1 at center, 0 at perimeter)
+                        const rNormSq = distSq / (radius * radius);
+                        const w = (1 - rNormSq) * (1 - rNormSq);
+
+                        const cIdx = (j * rw + i) * 4;
+                        const bIdx = ((j + offY) * diam + (i + offX)) * 4;
+
+                        // Existing wet paint pixel (premultiplied)
+                        const ca = data[cIdx + 3] / 255;
+                        const cr = data[cIdx] * ca;
+                        const cg = data[cIdx + 1] * ca;
+                        const cb = data[cIdx + 2] * ca;
+
+                        // Carried brush pigment (premultiplied)
+                        const br = buf[bIdx];
+                        const bg = buf[bIdx + 1];
+                        const bb = buf[bIdx + 2];
+                        const ba = buf[bIdx + 3];
+
+                        if (ca < 0.002 && ba < 0.002) continue;
+
+                        // 1. Blend carried pigment onto wet canvas layer
+                        const deposit = w * (0.28 + (1 - p * 0.35) * 0.28);
+                        let nr = cr + (br - cr) * deposit;
+                        let ng = cg + (bg - cg) * deposit;
+                        let nb = cb + (bb - cb) * deposit;
+                        let na = ca + (ba - ca) * deposit;
+
+                        // 2. Pressure-driven thinning: pressing harder returns wet paint toward base color
+                        const baseReturn = w * (0.005 + p * p * 0.095);
+                        const keepFilm = 1 - baseReturn;
+                        nr *= keepFilm;
+                        ng *= keepFilm;
+                        nb *= keepFilm;
+                        na *= keepFilm;
+
+                        if (na < 0.004) {
+                            data[cIdx] = 0;
+                            data[cIdx + 1] = 0;
+                            data[cIdx + 2] = 0;
+                            data[cIdx + 3] = 0;
+                        } else {
+                            const invA = 1 / na;
+                            data[cIdx] = clamp(Math.round(nr * invA), 0, 255);
+                            data[cIdx + 1] = clamp(Math.round(ng * invA), 0, 255);
+                            data[cIdx + 2] = clamp(Math.round(nb * invA), 0, 255);
+                            data[cIdx + 3] = clamp(Math.round(na * 255), 0, 255);
+                        }
+                        touched = true;
+
+                        // 3. Exchange with underlying canvas (including bare base where ca = 0)
+                        //    and deplete carried pigment proportionally to pressure
+                        const pickup = w * (0.08 + p * 0.22);
+                        const deplete = 1 - w * (0.025 + p * p * 0.14);
+                        buf[bIdx] = (br + (cr - br) * pickup) * deplete;
+                        buf[bIdx + 1] = (bg + (cg - bg) * pickup) * deplete;
+                        buf[bIdx + 2] = (bb + (cb - bb) * pickup) * deplete;
+                        buf[bIdx + 3] = (ba + (ca - ba) * pickup) * deplete;
+                    }
+                }
+
+                if (touched) {
+                    paintCtx.putImageData(imgObj, sx, sy);
+
+                    // Gently soften impasto specular relief where smudged
+                    reliefCtx.save();
+                    clipToPanels(reliefCtx, panelIdx);
+                    reliefCtx.globalCompositeOperation = 'destination-out';
+                    reliefCtx.fillStyle = `rgba(0,0,0,${(0.12 + p * 0.25).toFixed(3)})`;
+                    reliefCtx.beginPath();
+                    reliefCtx.arc(x, y, radius, 0, Math.PI * 2);
+                    reliefCtx.fill();
+                    reliefCtx.restore();
+                }
+            }
+
+            /**
+             * Applies the Spatula Lift effect:
+             * Uses a thin metal blade edge to gently lift translucent layers of wet paint,
+             * revealing the underlying base/dried layer progressively instead of acting like
+             * a thick opaque eraser. Has zero effect once the painting is dry.
+             */
+            function stampLiftSpatula(x, y, pressure, panelIdx) {
+                if (!state.hasWetPaint || panelIdx < 0) return;
+
+                const effectivePressure = clamp((state.paintAmount / 100) * pressure, 0.05, 1.0);
+                const bladeLen = Math.max(14, state.brushSize * 1.15);
+                const bladeThick = 1.5 + effectivePressure * 1.9;
+                const bladeAngle = getSpatulaAngle();
+
+                // Sample wet paint under blade center
+                let wetSample = null;
+                try {
+                    const px = clamp(Math.floor(x), 0, state.artW - 1);
+                    const py = clamp(Math.floor(y), 0, state.artH - 1);
+                    const sample = paintCtx.getImageData(px, py, 1, 1).data;
+                    if (sample[3] > 18) {
+                        wetSample = { r: sample[0], g: sample[1], b: sample[2], a: sample[3] / 255 };
+                    }
+                } catch (_) {
+                    // Ignore out-of-bounds sampling
+                }
+
+                const baseLiftAlpha = clamp(0.06 + effectivePressure * 0.34, 0.06, 0.42);
+                const segments = 14;
+                const segW = bladeLen / segments;
+
+                // 1. Gently lift wet paint in fine, feathered metallic streaks
+                paintCtx.save();
+                clipToPanels(paintCtx, panelIdx);
+                paintCtx.translate(x, y);
+                paintCtx.rotate(bladeAngle);
+                paintCtx.globalCompositeOperation = 'destination-out';
+
+                for (let i = 0; i < segments; i++) {
+                    const u = (i + 0.5) / segments;
+                    const bladeProfile = Math.sin(u * Math.PI);
+                    const toothVariance = 0.62 + Math.random() * 0.58;
+                    const segAlpha = clamp(baseLiftAlpha * (0.35 + 0.65 * bladeProfile) * toothVariance, 0.03, 0.52);
+
+                    const sx = -bladeLen * 0.5 + i * segW;
+                    paintCtx.fillStyle = `rgba(0,0,0,${segAlpha.toFixed(3)})`;
+                    paintCtx.fillRect(sx, -bladeThick * 0.5, segW + 0.4, bladeThick);
+                }
+                paintCtx.restore();
+
+                // 2. Deposit a delicate displaced wet pigment trace at blade tips
+                if (wetSample && effectivePressure > 0.2) {
+                    paintCtx.save();
+                    clipToPanels(paintCtx, panelIdx);
+                    paintCtx.translate(x, y);
+                    paintCtx.rotate(bladeAngle);
+                    const rimAlpha = clamp(wetSample.a * baseLiftAlpha * 0.45, 0.04, 0.22);
+                    paintCtx.fillStyle = `rgba(${wetSample.r},${wetSample.g},${wetSample.b},${rimAlpha.toFixed(3)})`;
+                    paintCtx.fillRect(-bladeLen * 0.5 - 1.2, -bladeThick * 0.6, 1.4, bladeThick * 1.2);
+                    paintCtx.fillRect(bladeLen * 0.5 - 0.2, -bladeThick * 0.6, 1.4, bladeThick * 1.2);
+                    paintCtx.restore();
+                }
+
+                // 3. Softly diminish impasto sheen proportionally to lift strength
+                reliefCtx.save();
+                clipToPanels(reliefCtx, panelIdx);
+                reliefCtx.translate(x, y);
+                reliefCtx.rotate(bladeAngle);
+                reliefCtx.globalCompositeOperation = 'destination-out';
+                reliefCtx.fillStyle = `rgba(0,0,0,${clamp(baseLiftAlpha * 1.4, 0.1, 0.65).toFixed(3)})`;
+                reliefCtx.fillRect(-bladeLen * 0.5, -bladeThick * 0.5, bladeLen, bladeThick);
+                reliefCtx.restore();
+
+                // 4. Gently catch active wet flow runners under the blade
+                if (effectivePressure > 0.35 && state.flowRunners.length > 0) {
+                    const liftRadiusSq = (bladeLen * 0.45) ** 2;
+                    for (let i = state.flowRunners.length - 1; i >= 0; i--) {
+                        const f = state.flowRunners[i];
+                        const dx = f.x - x;
+                        const dy = f.y - y;
+                        if (dx * dx + dy * dy < liftRadiusSq) {
+                            f.volume -= 35 * effectivePressure;
+                            if (f.volume <= 0) state.flowRunners.splice(i, 1);
+                        }
+                    }
+                }
+            }
+
+            /**
+             * Interpolates smoothly between pointer positions so fast strokes stay continuous.
+             */
+            function applyStrokeSegment(p0, p1, pressure) {
+                if ((state.tool === 'smudge' || state.tool === 'lift') && !state.hasWetPaint) {
+                    return;
+                }
+
+                const dx = p1.x - p0.x;
+                const dy = p1.y - p0.y;
+                const dist = Math.hypot(dx, dy);
+
+                if (dist > 1.5) {
+                    const targetAngle = Math.atan2(dy, dx);
+                    let diff = targetAngle - state.strokeAngle;
+                    while (diff > Math.PI) diff -= Math.PI * 2;
+                    while (diff < -Math.PI) diff += Math.PI * 2;
+                    state.strokeAngle += diff * 0.35;
+                }
+
+                let step = Math.max(1.5, state.brushSize * 0.14);
+                if (state.tool === 'fine') step = Math.max(1, state.brushSize * 0.08);
+                if (state.tool === 'smudge') step = Math.max(2, state.brushSize * 0.14);
+                if (state.tool === 'spatula') step = Math.max(1.8, state.brushSize * 0.12);
+                if (state.tool === 'lift') step = Math.max(2.6, 1.5 + (state.paintAmount / 100) * 2.2);
+
+                const steps = Math.max(1, Math.ceil(dist / step));
+
+                for (let s = 0; s <= steps; s++) {
+                    if (s === 0 && dist > 0 && (state.tool === 'smudge' || state.tool === 'lift')) continue;
+
+                    const t = steps === 0 ? 1 : s / steps;
+                    const x = p0.x + dx * t;
+                    const y = p0.y + dy * t;
+                    const panelIdx = findPanelAt(x, y);
+                    if (panelIdx === -1) continue;
+
+                    state.strokeModifiedCanvas = true;
+
+                    switch (state.tool) {
+                        case 'bold':
+                            stampBoldBrush(x, y, state.strokeAngle, pressure, panelIdx);
+                            break;
+                        case 'fine':
+                            stampFineBrush(x, y, pressure, panelIdx);
+                            break;
+                        case 'spatula':
+                            stampSpatula(x, y, state.strokeAngle, pressure, panelIdx);
+                            break;
+                        case 'smudge':
+                            stampSmudge(x, y, pressure, panelIdx);
+                            break;
+                        case 'lift':
+                            stampLiftSpatula(x, y, pressure, panelIdx);
+                            break;
+                    }
+                }
+
+                state.needsComposite = true;
+            }
+
+            /* =====================================================================
+             * 7. RESPONSIVE DISPLAY COMPOSITOR
+             * ===================================================================== */
+            function resizeDisplayCanvas() {
+                const rect = canvasStage.getBoundingClientRect();
+                const pad = window.innerWidth < 640 ? 24 : 56;
+                const availW = Math.max(180, rect.width - pad);
+                const availH = Math.max(180, rect.height - pad);
+
+                const scale = Math.min(availW / state.artW, availH / state.artH);
+                const cssW = Math.max(120, Math.round(state.artW * scale));
+                const cssH = Math.max(120, Math.round(state.artH * scale));
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+                // Extra padding inside display canvas to render crisp panel shadows
+                const shadowMargin = 20;
+                const totalCssW = cssW + shadowMargin * 2;
+                const totalCssH = cssH + shadowMargin * 2;
+
+                displayCanvas.style.width = `${totalCssW}px`;
+                displayCanvas.style.height = `${totalCssH}px`;
+                displayCanvas.width = Math.round(totalCssW * dpr);
+                displayCanvas.height = Math.round(totalCssH * dpr);
+
+                displayCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                state.displayScale = scale;
+                state.artOffsetX = shadowMargin;
+                state.artOffsetY = shadowMargin;
+                state.needsComposite = true;
+            }
+
+            function compositeToDisplay() {
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                const cssW = displayCanvas.width / dpr;
+                const cssH = displayCanvas.height / dpr;
+
+                displayCtx.clearRect(0, 0, cssW, cssH);
+
+                const s = state.displayScale;
+                const ox = state.artOffsetX;
+                const oy = state.artOffsetY;
+
+                for (const p of state.panels) {
+                    const dx = ox + p.x * s;
+                    const dy = oy + p.y * s;
+                    const dw = p.w * s;
+                    const dh = p.h * s;
+
+                    // Drop shadow behind each mounted stretcher panel
+                    displayCtx.save();
+                    displayCtx.shadowColor = 'rgba(0, 0, 0, 0.58)';
+                    displayCtx.shadowBlur = 18;
+                    displayCtx.shadowOffsetX = 0;
+                    displayCtx.shadowOffsetY = 8;
+                    displayCtx.fillStyle = '#18181b';
+                    displayCtx.fillRect(dx, dy, dw, dh);
+                    displayCtx.restore();
+
+                    displayCtx.save();
+                    displayCtx.beginPath();
+                    displayCtx.rect(dx, dy, dw, dh);
+                    displayCtx.clip();
+
+                    // Layer A: Base Layer
+                    displayCtx.drawImage(baseCanvas, p.x, p.y, p.w, p.h, dx, dy, dw, dh);
+
+                    // Layer B1: Cured / Dried Paint Layer
+                    displayCtx.drawImage(dryPaintCanvas, p.x, p.y, p.w, p.h, dx, dy, dw, dh);
+
+                    // Layer B2: Active Wet Paint Layer
+                    displayCtx.drawImage(paintCanvas, p.x, p.y, p.w, p.h, dx, dy, dw, dh);
+
+                    // Layer C: Subtle Impasto Specular Relief (Dried + Wet)
+                    displayCtx.globalCompositeOperation = 'screen';
+                    displayCtx.globalAlpha = 0.55;
+                    displayCtx.drawImage(dryReliefCanvas, p.x, p.y, p.w, p.h, dx, dy, dw, dh);
+                    displayCtx.drawImage(reliefCanvas, p.x, p.y, p.w, p.h, dx, dy, dw, dh);
+
+                    // Layer D: Woven Canvas Grain
+                    displayCtx.globalCompositeOperation = 'source-over';
+                    displayCtx.globalAlpha = 0.7;
+                    if (weavePattern) {
+                        displayCtx.fillStyle = weavePattern;
+                        displayCtx.fillRect(dx, dy, dw, dh);
+                    }
+
+                    // Crisp stretcher bevel highlight
+                    displayCtx.globalAlpha = 1;
+                    displayCtx.strokeStyle = 'rgba(255,255,255,0.12)';
+                    displayCtx.lineWidth = 1;
+                    displayCtx.strokeRect(dx + 0.5, dy + 0.5, dw - 1, dh - 1);
+                    displayCtx.restore();
+                }
+
+                state.needsComposite = false;
+            }
+
+            /* =====================================================================
+             * 8. UNDO / REDO HISTORY ENGINE
+             * ===================================================================== */
+            function captureSnapshot() {
+                return {
+                    base: cloneCanvas(baseCanvas),
+                    dryPaint: cloneCanvas(dryPaintCanvas),
+                    dryRelief: cloneCanvas(dryReliefCanvas),
+                    paint: cloneCanvas(paintCanvas),
+                    relief: cloneCanvas(reliefCanvas),
+                    hasWetPaint: state.hasWetPaint,
+                    meta: {
+                        format: state.format,
+                        widthCm: state.widthCm,
+                        heightCm: state.heightCm,
+                        triptychCenterPct: state.triptychCenterPct,
+                        panelGapPct: state.panelGapPct,
+                        predellaHeightPct: state.predellaHeightPct,
+                        predellaDivisions: state.predellaDivisions
+                    }
+                };
+            }
+
+            function pushHistory(toastMsg = null) {
+                undoStack.push(captureSnapshot());
+                if (undoStack.length > MAX_UNDO_STEPS) {
+                    undoStack.shift();
+                }
+                redoStack.length = 0;
+                updateUndoRedoButtons();
+                if (toastMsg) showToast(toastMsg);
+            }
+
+            function restoreSnapshot(snap) {
+                state.flowRunners = [];
+                state.hasWetPaint = Boolean(snap.hasWetPaint);
+                updateWetIndicator();
+
+                Object.assign(state, snap.meta);
+                computePanelLayout();
+                syncCanvasControlsToState();
+
+                baseCanvas.width = snap.base.width;
+                baseCanvas.height = snap.base.height;
+                baseCtx.clearRect(0, 0, baseCanvas.width, baseCanvas.height);
+                baseCtx.drawImage(snap.base, 0, 0);
+
+                dryPaintCanvas.width = snap.dryPaint.width;
+                dryPaintCanvas.height = snap.dryPaint.height;
+                dryPaintCtx.clearRect(0, 0, dryPaintCanvas.width, dryPaintCanvas.height);
+                dryPaintCtx.drawImage(snap.dryPaint, 0, 0);
+
+                dryReliefCanvas.width = snap.dryRelief.width;
+                dryReliefCanvas.height = snap.dryRelief.height;
+                dryReliefCtx.clearRect(0, 0, dryReliefCanvas.width, dryReliefCanvas.height);
+                dryReliefCtx.drawImage(snap.dryRelief, 0, 0);
+
+                paintCanvas.width = snap.paint.width;
+                paintCanvas.height = snap.paint.height;
+                paintCtx.clearRect(0, 0, paintCanvas.width, paintCanvas.height);
+                paintCtx.drawImage(snap.paint, 0, 0);
+
+                reliefCanvas.width = snap.relief.width;
+                reliefCanvas.height = snap.relief.height;
+                reliefCtx.clearRect(0, 0, reliefCanvas.width, reliefCanvas.height);
+                reliefCtx.drawImage(snap.relief, 0, 0);
+
+                resizeDisplayCanvas();
+                state.needsComposite = true;
+            }
+
+            function undo() {
+                if (undoStack.length <= 1) return;
+                const current = undoStack.pop();
+                redoStack.push(current);
+                restoreSnapshot(undoStack[undoStack.length - 1]);
+                updateUndoRedoButtons();
+                showToast('Undid last action');
+            }
+
+            function redo() {
+                if (redoStack.length === 0) return;
+                const next = redoStack.pop();
+                undoStack.push(next);
+                restoreSnapshot(next);
+                updateUndoRedoButtons();
+                showToast('Redid action');
+            }
+
+            function updateUndoRedoButtons() {
+                document.getElementById('undoBtn').disabled = undoStack.length <= 1;
+                document.getElementById('redoBtn').disabled = redoStack.length === 0;
+            }
+
+            /* =====================================================================
+             * 9. POINTER INPUT & CUSTOM FLOATING CURSOR
+             * ===================================================================== */
+            function getLogicalPoint(e) {
+                const rect = displayCanvas.getBoundingClientRect();
+                const cssX = e.clientX - rect.left;
+                const cssY = e.clientY - rect.top;
+                return {
+                    x: (cssX - state.artOffsetX) / state.displayScale,
+                    y: (cssY - state.artOffsetY) / state.displayScale
+                };
+            }
+
+            const cursorEl = document.getElementById('customCursor');
+            const shapeEl = document.getElementById('cursorShape');
+
+            function updateCustomCursor(e) {
+                if (e.pointerType === 'touch') {
+                    cursorEl.classList.add('hidden');
+                    return;
+                }
+                cursorEl.classList.remove('hidden');
+                cursorEl.style.left = `${e.clientX}px`;
+                cursorEl.style.top = `${e.clientY}px`;
+
+                const scaledSize = Math.max(6, state.brushSize * state.displayScale);
+
+                if (state.tool === 'spatula' || state.tool === 'lift') {
+                    const bladeW = Math.max(12, scaledSize * 1.15);
+                    const bladeH = state.tool === 'lift'
+                        ? Math.max(2.5, 3 * state.displayScale)
+                        : Math.max(5, 6 * state.displayScale);
+                    const deg = (getSpatulaAngle() * 180) / Math.PI;
+                    shapeEl.style.width = `${bladeW}px`;
+                    shapeEl.style.height = `${bladeH}px`;
+                    shapeEl.style.borderRadius = '2px';
+                    shapeEl.style.transform = `rotate(${deg.toFixed(1)}deg)`;
+                    shapeEl.style.borderStyle = state.tool === 'lift' ? 'dashed' : 'solid';
+                    shapeEl.style.borderColor = state.tool === 'lift' ? '#f5b041' : 'rgba(255,255,255,0.9)';
+                } else {
+                    const diam = state.tool === 'fine'
+                        ? Math.max(5, scaledSize * 0.48)
+                        : Math.max(8, scaledSize);
+                    shapeEl.style.width = `${diam}px`;
+                    shapeEl.style.height = `${diam}px`;
+                    shapeEl.style.borderRadius = '9999px';
+                    shapeEl.style.transform = 'none';
+                    shapeEl.style.borderStyle = state.tool === 'smudge' ? 'dashed' : 'solid';
+                    shapeEl.style.borderColor = state.tool === 'smudge' ? '#6ee7b7' : 'rgba(255,255,255,0.9)';
+                }
+            }
+
+            displayCanvas.addEventListener('pointerenter', (e) => updateCustomCursor(e));
+            displayCanvas.addEventListener('pointerleave', () => cursorEl.classList.add('hidden'));
+
+            displayCanvas.addEventListener('pointerdown', (e) => {
+                if (e.button !== 0 && e.pointerType === 'mouse') return;
+                e.preventDefault();
+
+                // Dried paintings cannot be smudged or lifted with spatula
+                if ((state.tool === 'smudge' || state.tool === 'lift') && !state.hasWetPaint) {
+                    showToast('Painting is dry — smudge & lift only affect wet paint');
+                    updateCustomCursor(e);
+                    return;
+                }
+
+                try {
+                    displayCanvas.setPointerCapture(e.pointerId);
+                } catch (_) {
+                    // Ignore capture errors on synthetic pointers
+                }
+
+                const pt = getLogicalPoint(e);
+                state.isDrawing = true;
+                state.lastPt = pt;
+                state.strokeModifiedCanvas = false;
+
+                if (state.tool === 'smudge') {
+                    initSmudgePickup(pt.x, pt.y, findPanelAt(pt.x, pt.y));
+                }
+
+                const pressure = (e.pointerType === 'pen' && e.pressure > 0)
+                    ? clamp(e.pressure * 1.4, 0.25, 1.35)
+                    : 1.0;
+                applyStrokeSegment(pt, pt, pressure);
+                updateCustomCursor(e);
+            });
+
+            displayCanvas.addEventListener('pointermove', (e) => {
+                updateCustomCursor(e);
+                if (!state.isDrawing) return;
+                e.preventDefault();
+
+                const pt = getLogicalPoint(e);
+                const pressure = (e.pointerType === 'pen' && e.pressure > 0)
+                    ? clamp(e.pressure * 1.4, 0.25, 1.35)
+                    : 1.0;
+                applyStrokeSegment(state.lastPt, pt, pressure);
+                state.lastPt = pt;
+            });
+
+            function endPointerStroke() {
+                if (!state.isDrawing) return;
+                state.isDrawing = false;
+                state.lastPt = null;
+                state.smudgeActive = false;
+                if (state.strokeModifiedCanvas) {
+                    pushHistory();
+                    state.strokeModifiedCanvas = false;
+                }
+            }
+
+            displayCanvas.addEventListener('pointerup', endPointerStroke);
+            displayCanvas.addEventListener('pointercancel', endPointerStroke);
+            window.addEventListener('pointerup', endPointerStroke);
+
+            /* =====================================================================
+             * 10. UI SYNC, TOASTS & STUDIO CONTROLS
+             * ===================================================================== */
+            let toastTimer = null;
+            function showToast(msg) {
+                const box = document.getElementById('toastBox');
+                const txt = document.getElementById('toastText');
+                txt.textContent = msg;
+                box.classList.remove('opacity-0', 'translate-y-4');
+                box.classList.add('opacity-100', 'translate-y-0');
+
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    box.classList.remove('opacity-100', 'translate-y-0');
+                    box.classList.add('opacity-0', 'translate-y-4');
+                }, 2300);
+            }
+
+            function updateWetIndicator() {
+                const dot = document.getElementById('wetIndicatorDot');
+                const txt = document.getElementById('wetIndicatorText');
+                const dryBtn = document.getElementById('dryPaintBtn');
+
+                dot.classList.remove('bg-studio-600', 'bg-ochre-400', 'bg-emerald-400', 'animate-pulse');
+                txt.classList.remove('text-ochre-400', 'text-emerald-300');
+
+                if (state.flowRunners.length > 0) {
+                    dot.classList.add('bg-ochre-400', 'animate-pulse');
+                    txt.textContent = `Flowing (${state.flowRunners.length})`;
+                    txt.classList.add('text-ochre-400');
+                } else if (state.hasWetPaint) {
+                    dot.classList.add('bg-emerald-400');
+                    txt.textContent = 'Paint Wet';
+                    txt.classList.add('text-emerald-300');
+                } else {
+                    dot.classList.add('bg-studio-600');
+                    txt.textContent = 'Paint Dry';
+                }
+
+                if (dryBtn) {
+                    dryBtn.classList.toggle('border-ochre-500/70', state.hasWetPaint);
+                    dryBtn.classList.toggle('border-studio-700', !state.hasWetPaint);
+                }
+            }
+
+            function updateHeaderBadges() {
+                const fmtTitle = state.format.charAt(0).toUpperCase() + state.format.slice(1);
+                document.getElementById('canvasSummaryBadge').innerHTML =
+                    `${fmtTitle} &bull; ${state.widthCm} &times; ${state.heightCm} cm`;
+
+                const g = gcd(state.widthCm, state.heightCm);
+                document.getElementById('aspectRatioLabel').textContent =
+                    `${Math.round(state.widthCm / g)} : ${Math.round(state.heightCm / g)}`;
+            }
+
+            function selectTool(toolKey) {
+                state.tool = toolKey;
+                const names = {
+                    bold: 'Bold Brush',
+                    fine: 'Fine Brush',
+                    spatula: 'Spatula',
+                    smudge: 'Smudge',
+                    lift: 'Spatula Lift'
+                };
+                document.getElementById('activeToolBadge').textContent = names[toolKey] || toolKey;
+
+                document.querySelectorAll('.tool-btn').forEach((btn) => {
+                    const active = btn.dataset.tool === toolKey;
+                    btn.classList.toggle('border-ochre-500', active);
+                    btn.classList.toggle('bg-ochre-500/15', active);
+                    btn.classList.toggle('text-ochre-400', active);
+                    btn.classList.toggle('border-studio-700', !active);
+                    btn.classList.toggle('bg-studio-850', !active);
+                    btn.classList.toggle('text-studio-200', !active);
+                });
+
+                const showAngle = (toolKey === 'spatula' || toolKey === 'lift');
+                document.getElementById('spatulaAngleWrapper').classList.toggle('hidden', !showAngle);
+
+                const amountLabel = document.getElementById('amountLabel');
+                const lowLbl = document.getElementById('amountScaleLow');
+                const midLbl = document.getElementById('amountScaleMid');
+                const highLbl = document.getElementById('amountScaleHigh');
+
+                if (toolKey === 'smudge') {
+                    amountLabel.textContent = 'Smudge Pressure';
+                    lowLbl.textContent = 'Light Drag';
+                    midLbl.textContent = 'Blends Out';
+                    highLbl.textContent = 'Return to Base';
+                } else if (toolKey === 'lift') {
+                    amountLabel.textContent = 'Lift Pressure';
+                    lowLbl.textContent = 'Gentle';
+                    midLbl.textContent = 'Soft Veil';
+                    highLbl.textContent = 'Deep Lift';
+                } else {
+                    amountLabel.textContent = 'Paint Amount';
+                    lowLbl.textContent = 'Dry';
+                    midLbl.textContent = 'Buttery';
+                    highLbl.textContent = 'Heavy / Flows';
+                }
+                updateAmountDisplay();
+            }
+
+            function updateAmountDisplay() {
+                const v = state.paintAmount;
+                let tag = 'Medium';
+                if (state.tool === 'smudge') {
+                    tag = v < 35 ? 'Light' : (v < 70 ? 'Medium' : 'Firm');
+                } else if (state.tool === 'lift') {
+                    tag = v < 35 ? 'Gentle' : (v < 70 ? 'Soft' : 'Deep');
+                } else {
+                    if (v < 30) tag = 'Dry';
+                    else if (v < 62) tag = 'Buttery';
+                    else if (v < 82) tag = 'Wet Flow';
+                    else tag = 'Heavy Drip';
+                }
+                document.getElementById('paintAmountVal').innerHTML = `${v}% &bull; ${tag}`;
+                updateWetIndicator();
+            }
+
+            function setPaintColor(hex) {
+                state.paintColor = hex.toLowerCase();
+                document.getElementById('paintColorPicker').value = state.paintColor;
+                document.getElementById('paintHexLabel').textContent = state.paintColor.toUpperCase();
+                document.querySelectorAll('.swatch-btn').forEach((b) => {
+                    const match = b.dataset.hex.toLowerCase() === state.paintColor;
+                    b.classList.toggle('ring-2', match);
+                    b.classList.toggle('ring-ochre-400', match);
+                    b.classList.toggle('scale-110', match);
+                });
+            }
+
+            function setBaseColor(hex) {
+                state.baseColor = hex.toLowerCase();
+                document.getElementById('baseColorPicker').value = state.baseColor;
+                document.getElementById('baseHexLabel').textContent = state.baseColor.toUpperCase();
+            }
+
+            function selectBaseMode(mode) {
+                state.baseMode = mode;
+                document.querySelectorAll('.base-mode-btn').forEach((btn) => {
+                    const active = btn.dataset.baseMode === mode;
+                    btn.classList.toggle('border-ochre-500', active);
+                    btn.classList.toggle('bg-ochre-500/15', active);
+                    btn.classList.toggle('border-studio-700', !active);
+                    btn.classList.toggle('bg-studio-850', !active);
+
+                    const title = btn.querySelector('div > div:first-child');
+                    const dot = btn.querySelector('span');
+                    if (title) {
+                        title.classList.toggle('text-ochre-400', active);
+                        title.classList.toggle('text-studio-200', !active);
+                    }
+                    if (dot) {
+                        dot.classList.toggle('bg-ochre-400', active);
+                        dot.classList.toggle('bg-studio-700', !active);
+                    }
+                });
+                document.getElementById('baseVariationSection').classList.toggle('opacity-45', mode === 'uniform');
+            }
+
+            function syncCanvasControlsToState() {
+                document.getElementById('widthCmRange').value = state.widthCm;
+                document.getElementById('widthCmInput').value = state.widthCm;
+                document.getElementById('heightCmRange').value = state.heightCm;
+                document.getElementById('heightCmInput').value = state.heightCm;
+
+                document.getElementById('centerRatioRange').value = state.triptychCenterPct;
+                document.getElementById('centerRatioVal').textContent = `${state.triptychCenterPct}%`;
+                document.getElementById('panelGapRange').value = state.panelGapPct;
+                document.getElementById('panelGapVal').textContent = `${state.panelGapPct}%`;
+
+                document.getElementById('predellaRatioRange').value = state.predellaHeightPct;
+                document.getElementById('predellaRatioVal').textContent = `${state.predellaHeightPct}%`;
+
+                document.querySelectorAll('.format-btn').forEach((btn) => {
+                    const active = btn.dataset.format === state.format;
+                    btn.classList.toggle('border-ochre-500', active);
+                    btn.classList.toggle('bg-ochre-500/15', active);
+                    btn.classList.toggle('text-ochre-400', active);
+                    btn.classList.toggle('border-studio-700', !active);
+                    btn.classList.toggle('bg-studio-850', !active);
+                    btn.classList.toggle('text-studio-200', !active);
+                });
+
+                document.getElementById('triptychParams').classList.toggle('hidden', state.format !== 'triptych');
+                document.getElementById('predellaParams').classList.toggle('hidden', state.format !== 'predella');
+
+                document.querySelectorAll('.pdiv-btn').forEach((btn) => {
+                    const active = Number(btn.dataset.pdiv) === state.predellaDivisions;
+                    btn.classList.toggle('bg-ochre-500/20', active);
+                    btn.classList.toggle('text-ochre-400', active);
+                    btn.classList.toggle('border-ochre-500/60', active);
+                    btn.classList.toggle('bg-studio-900', !active);
+                    btn.classList.toggle('text-studio-400', !active);
+                    btn.classList.toggle('border-studio-700', !active);
+                });
+
+                updateHeaderBadges();
+            }
+
+            /* =====================================================================
+             * 11. EXPORT HIGH-RESOLUTION PNG
+             * ===================================================================== */
+            function exportPaintingPng() {
+                try {
+                    const margin = 36;
+                    const out = document.createElement('canvas');
+                    out.width = state.artW + margin * 2;
+                    out.height = state.artH + margin * 2;
+                    const octx = out.getContext('2d');
+
+                    // Gallery backdrop behind multi-panel works
+                    octx.fillStyle = '#18181b';
+                    octx.fillRect(0, 0, out.width, out.height);
+
+                    for (const p of state.panels) {
+                        const dx = margin + p.x;
+                        const dy = margin + p.y;
+
+                        octx.save();
+                        octx.shadowColor = 'rgba(0,0,0,0.5)';
+                        octx.shadowBlur = 18;
+                        octx.shadowOffsetY = 8;
+                        octx.fillStyle = '#111113';
+                        octx.fillRect(dx, dy, p.w, p.h);
+                        octx.restore();
+
+                        octx.save();
+                        octx.beginPath();
+                        octx.rect(dx, dy, p.w, p.h);
+                        octx.clip();
+                        octx.drawImage(baseCanvas, p.x, p.y, p.w, p.h, dx, dy, p.w, p.h);
+                        octx.drawImage(dryPaintCanvas, p.x, p.y, p.w, p.h, dx, dy, p.w, p.h);
+                        octx.drawImage(paintCanvas, p.x, p.y, p.w, p.h, dx, dy, p.w, p.h);
+                        octx.globalCompositeOperation = 'screen';
+                        octx.globalAlpha = 0.55;
+                        octx.drawImage(dryReliefCanvas, p.x, p.y, p.w, p.h, dx, dy, p.w, p.h);
+                        octx.drawImage(reliefCanvas, p.x, p.y, p.w, p.h, dx, dy, p.w, p.h);
+                        octx.restore();
+                    }
+
+                    const link = document.createElement('a');
+                    link.download = `atelier-${state.format}-${state.widthCm}x${state.heightCm}cm.png`;
+                    link.href = out.toDataURL('image/png');
+                    link.click();
+                    showToast('Exported PNG painting');
+                } catch (err) {
+                    console.error('Export failed:', err);
+                    showToast('Unable to export image');
+                }
+            }
+
+            /* =====================================================================
+             * 12. EVENT WIRING & INITIALIZATION
+             * ===================================================================== */
+            function populateSwatches() {
+                const swContainer = document.getElementById('studioSwatches');
+                swContainer.innerHTML = '';
+                STUDIO_SWATCHES.forEach((sw) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.dataset.hex = sw.hex;
+                    btn.title = sw.name;
+                    btn.className = 'swatch-btn w-full aspect-square rounded-lg border border-white/15 transition transform hover:scale-110 shadow-sm';
+                    btn.style.backgroundColor = sw.hex;
+                    btn.addEventListener('click', () => setPaintColor(sw.hex));
+                    swContainer.appendChild(btn);
+                });
+
+                const baseContainer = document.getElementById('basePresets');
+                baseContainer.innerHTML = '';
+                BASE_PRESETS.forEach((bp) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.title = bp.name;
+                    btn.className = 'w-full h-9 rounded-lg border border-white/20 transition hover:scale-105 shadow-sm';
+                    btn.style.backgroundColor = bp.hex;
+                    btn.addEventListener('click', () => setBaseColor(bp.hex));
+                    baseContainer.appendChild(btn);
+                });
+            }
+
+            function bindEvents() {
+                // Mobile sidebar drawer
+                const sidebar = document.getElementById('studioSidebar');
+                const backdrop = document.getElementById('mobileBackdrop');
+                const toggleDrawer = (open) => {
+                    sidebar.classList.toggle('-translate-x-full', !open);
+                    backdrop.classList.toggle('hidden', !open);
+                };
+                document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+                    toggleDrawer(sidebar.classList.contains('-translate-x-full'));
+                });
+                backdrop.addEventListener('click', () => toggleDrawer(false));
+
+                // Sidebar tabs
+                document.querySelectorAll('.tab-btn').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        const target = btn.dataset.tab;
+                        document.querySelectorAll('.tab-btn').forEach((b) => {
+                            const active = b.dataset.tab === target;
+                            b.classList.toggle('bg-studio-800', active);
+                            b.classList.toggle('text-ochre-400', active);
+                            b.classList.toggle('shadow-sm', active);
+                            b.classList.toggle('text-studio-400', !active);
+                        });
+                        document.querySelectorAll('.tab-panel').forEach((p) => {
+                            p.classList.toggle('hidden', p.id !== `tab-${target}`);
+                        });
+                    });
+                });
+
+                // Tools
+                document.querySelectorAll('.tool-btn').forEach((btn) => {
+                    btn.addEventListener('click', () => selectTool(btn.dataset.tool));
+                });
+
+                // Tool Size & Amount / Pressure
+                const sizeRange = document.getElementById('brushSizeRange');
+                sizeRange.addEventListener('input', () => {
+                    state.brushSize = Number(sizeRange.value);
+                    document.getElementById('brushSizeVal').textContent = `${state.brushSize} px`;
+                });
+
+                const amtRange = document.getElementById('paintAmountRange');
+                amtRange.addEventListener('input', () => {
+                    state.paintAmount = Number(amtRange.value);
+                    updateAmountDisplay();
+                });
+
+                // Spatula Blade Angle
+                const angleRange = document.getElementById('spatulaAngleRange');
+                const autoAngleBtn = document.getElementById('autoAngleBtn');
+                angleRange.addEventListener('input', () => {
+                    state.autoSpatulaAngle = false;
+                    state.spatulaAngleDeg = Number(angleRange.value);
+                    document.getElementById('spatulaAngleVal').textContent = `${state.spatulaAngleDeg}\u00B0`;
+                    autoAngleBtn.classList.remove('bg-ochre-500/20', 'text-ochre-400', 'border-ochre-500/50');
+                    autoAngleBtn.classList.add('bg-studio-900', 'text-studio-400', 'border-studio-700');
+                });
+                autoAngleBtn.addEventListener('click', () => {
+                    state.autoSpatulaAngle = !state.autoSpatulaAngle;
+                    if (state.autoSpatulaAngle) {
+                        document.getElementById('spatulaAngleVal').textContent = 'Auto';
+                        autoAngleBtn.classList.add('bg-ochre-500/20', 'text-ochre-400', 'border-ochre-500/50');
+                        autoAngleBtn.classList.remove('bg-studio-900', 'text-studio-400', 'border-studio-700');
+                    } else {
+                        document.getElementById('spatulaAngleVal').textContent = `${state.spatulaAngleDeg}\u00B0`;
+                        autoAngleBtn.classList.remove('bg-ochre-500/20', 'text-ochre-400', 'border-ochre-500/50');
+                        autoAngleBtn.classList.add('bg-studio-900', 'text-studio-400', 'border-studio-700');
+                    }
+                });
+
+                // Pigment Color
+                document.getElementById('paintColorPicker').addEventListener('input', (e) => {
+                    setPaintColor(e.target.value);
+                });
+
+                // Base Layer controls
+                document.getElementById('baseColorPicker').addEventListener('input', (e) => {
+                    setBaseColor(e.target.value);
+                });
+
+                document.querySelectorAll('.base-mode-btn').forEach((btn) => {
+                    btn.addEventListener('click', () => selectBaseMode(btn.dataset.baseMode));
+                });
+
+                document.getElementById('baseVarRange').addEventListener('input', (e) => {
+                    state.baseVariation = Number(e.target.value);
+                    document.getElementById('baseVarVal').textContent = `${state.baseVariation}%`;
+                });
+
+                document.getElementById('baseScaleRange').addEventListener('input', (e) => {
+                    state.baseScale = Number(e.target.value);
+                    const lbl = state.baseScale <= 3 ? 'Fine' : (state.baseScale <= 7 ? 'Medium' : 'Broad');
+                    document.getElementById('baseScaleVal').textContent = lbl;
+                });
+
+                document.getElementById('applyBaseBtn').addEventListener('click', () => {
+                    renderBaseLayer(true);
+                });
+
+                // Canvas Format & Parametric Sizing controls
+                document.querySelectorAll('.format-btn').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        state.format = btn.dataset.format;
+                        if (state.format === 'triptych' && state.widthCm < 100) {
+                            state.widthCm = 140;
+                            state.heightCm = 70;
+                        } else if (state.format === 'predella' && state.heightCm < 75) {
+                            state.widthCm = 90;
+                            state.heightCm = 100;
+                        }
+                        syncCanvasControlsToState();
+                    });
+                });
+
+                const syncW = (val) => {
+                    state.widthCm = clamp(Number(val) || 80, 20, 240);
+                    document.getElementById('widthCmRange').value = state.widthCm;
+                    document.getElementById('widthCmInput').value = state.widthCm;
+                    updateHeaderBadges();
+                };
+                const syncH = (val) => {
+                    state.heightCm = clamp(Number(val) || 60, 20, 240);
+                    document.getElementById('heightCmRange').value = state.heightCm;
+                    document.getElementById('heightCmInput').value = state.heightCm;
+                    updateHeaderBadges();
+                };
+                document.getElementById('widthCmRange').addEventListener('input', (e) => syncW(e.target.value));
+                document.getElementById('widthCmInput').addEventListener('change', (e) => syncW(e.target.value));
+                document.getElementById('heightCmRange').addEventListener('input', (e) => syncH(e.target.value));
+                document.getElementById('heightCmInput').addEventListener('change', (e) => syncH(e.target.value));
+
+                document.getElementById('centerRatioRange').addEventListener('input', (e) => {
+                    state.triptychCenterPct = Number(e.target.value);
+                    document.getElementById('centerRatioVal').textContent = `${state.triptychCenterPct}%`;
+                });
+                document.getElementById('panelGapRange').addEventListener('input', (e) => {
+                    state.panelGapPct = Number(e.target.value);
+                    document.getElementById('panelGapVal').textContent = `${state.panelGapPct}%`;
+                });
+                document.getElementById('predellaRatioRange').addEventListener('input', (e) => {
+                    state.predellaHeightPct = Number(e.target.value);
+                    document.getElementById('predellaRatioVal').textContent = `${state.predellaHeightPct}%`;
+                });
+
+                document.querySelectorAll('.pdiv-btn').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        state.predellaDivisions = Number(btn.dataset.pdiv);
+                        syncCanvasControlsToState();
+                    });
+                });
+
+                document.querySelectorAll('.preset-size-btn').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        const parts = btn.dataset.preset.split('x');
+                        syncW(parts[0]);
+                        syncH(parts[1]);
+                    });
+                });
+
+                document.getElementById('applyFormatBtn').addEventListener('click', () => {
+                    rebuildCanvasBuffers(true);
+                    pushHistory(`Canvas set to ${state.format} (${state.widthCm}\u00D7${state.heightCm} cm)`);
+                });
+
+                // Header actions: Undo, Redo, Dry, Wipe, Export
+                document.getElementById('undoBtn').addEventListener('click', undo);
+                document.getElementById('redoBtn').addEventListener('click', redo);
+
+                document.getElementById('dryPaintBtn').addEventListener('click', () => {
+                    if (state.hasWetPaint || state.flowRunners.length > 0) {
+                        state.flowRunners = [];
+                        // Cure all active wet paint permanently into the dried paint layer
+                        dryPaintCtx.drawImage(paintCanvas, 0, 0);
+                        dryReliefCtx.drawImage(reliefCanvas, 0, 0);
+                        paintCtx.clearRect(0, 0, state.artW, state.artH);
+                        reliefCtx.clearRect(0, 0, state.artW, state.artH);
+                        state.hasWetPaint = false;
+                        state.needsComposite = true;
+                        updateWetIndicator();
+                        pushHistory('Painting dried — smudge & lift locked');
+                    } else {
+                        showToast('Painting is already dry');
+                    }
+                });
+
+                document.getElementById('clearPaintBtn').addEventListener('click', () => {
+                    state.flowRunners = [];
+                    state.hasWetPaint = false;
+                    updateWetIndicator();
+                    dryPaintCtx.clearRect(0, 0, state.artW, state.artH);
+                    dryReliefCtx.clearRect(0, 0, state.artW, state.artH);
+                    paintCtx.clearRect(0, 0, state.artW, state.artH);
+                    reliefCtx.clearRect(0, 0, state.artW, state.artH);
+                    state.needsComposite = true;
+                    pushHistory('Wiped paint back to base layer');
+                });
+
+                document.getElementById('exportBtn').addEventListener('click', exportPaintingPng);
+
+                // Keyboard shortcuts
+                window.addEventListener('keydown', (e) => {
+                    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+
+                    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+                        e.preventDefault();
+                        if (e.shiftKey) redo();
+                        else undo();
+                        return;
+                    }
+                    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+                        e.preventDefault();
+                        redo();
+                        return;
+                    }
+
+                    if (e.key === '1') selectTool('bold');
+                    else if (e.key === '2') selectTool('fine');
+                    else if (e.key === '3') selectTool('spatula');
+                    else if (e.key === '4') selectTool('smudge');
+                    else if (e.key === '5') selectTool('lift');
+                    else if (e.key === '[') {
+                        state.brushSize = clamp(state.brushSize - 4, 3, 120);
+                        sizeRange.value = state.brushSize;
+                        document.getElementById('brushSizeVal').textContent = `${state.brushSize} px`;
+                    } else if (e.key === ']') {
+                        state.brushSize = clamp(state.brushSize + 4, 3, 120);
+                        sizeRange.value = state.brushSize;
+                        document.getElementById('brushSizeVal').textContent = `${state.brushSize} px`;
+                    }
+                });
+
+                // Responsive stage resizing
+                window.addEventListener('resize', resizeDisplayCanvas);
+            }
+
+            /* =====================================================================
+             * 13. MAIN ANIMATION LOOP
+             * ===================================================================== */
+            function renderLoop() {
+                if (state.flowRunners.length > 0) {
+                    stepWetPaintFlow();
+                }
+                if (state.needsComposite) {
+                    compositeToDisplay();
+                }
+                requestAnimationFrame(renderLoop);
+            }
+
+            /* =====================================================================
+             * 14. BOOTSTRAP ON LOAD
+             * ===================================================================== */
+            function initApp() {
+                buildLinenWeavePattern();
+                populateSwatches();
+                bindEvents();
+                setPaintColor(state.paintColor);
+                setBaseColor(state.baseColor);
+                selectBaseMode(state.baseMode);
+                selectTool('bold');
+                syncCanvasControlsToState();
+                rebuildCanvasBuffers(false);
+                pushHistory();
+                requestAnimationFrame(renderLoop);
+            }
+
+            if (document.readyState === 'loading') {
+                window.addEventListener('DOMContentLoaded', initApp);
+            } else {
+                initApp();
+            }
+        })();
+    </script>
+</body>
+</html>

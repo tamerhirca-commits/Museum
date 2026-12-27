@@ -1,0 +1,1731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SONOR // Modernist Score & Timbre Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col select-none">
+
+  <!-- Top Header & Transport / File Bar -->
+  <header class="border-b border-zinc-800 bg-zinc-900/90 backdrop-blur px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-500 via-rose-500 to-cyan-500 flex items-center justify-center shadow-lg">
+        <span class="font-mono font-bold text-zinc-950 text-sm">S//M</span>
+      </div>
+      <div>
+        <h1 class="font-bold tracking-tight text-base sm:text-lg leading-none">SONOR <span class="text-zinc-400 font-normal text-sm">Modernist Score</span></h1>
+        <p class="text-[11px] text-zinc-400 font-mono mt-0.5">UNIFIED TIMBRAL LINE &bull; PICK &amp; PLACE</p>
+      </div>
+    </div>
+
+    <!-- Transport Controls -->
+    <div class="flex flex-wrap items-center gap-2">
+      <button id="btnPlay" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold text-sm flex items-center gap-1.5 transition shadow">
+        <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        <span>Play</span>
+      </button>
+      <button id="btnStop" class="px-3.5 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium text-sm flex items-center gap-1.5 transition border border-zinc-700">
+        <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>
+        <span>Stop</span>
+      </button>
+
+      <div class="flex items-center gap-2 bg-zinc-800/80 border border-zinc-700 rounded-lg px-3 py-1.5">
+        <label for="tempoInput" class="text-xs font-mono text-zinc-400">BPM</label>
+        <input id="tempoInput" type="number" min="30" max="240" value="92" class="w-14 bg-transparent font-mono text-sm text-zinc-100 focus:outline-none text-center" />
+      </div>
+
+      <button id="btnClear" class="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-rose-950/70 hover:text-rose-300 hover:border-rose-800 text-zinc-300 text-xs font-mono transition border border-zinc-700">
+        Clear Score
+      </button>
+    </div>
+
+    <!-- Save / Load / Export -->
+    <div class="flex flex-wrap items-center gap-2">
+      <button id="btnSaveJson" class="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-mono border border-zinc-700 transition">
+        Export JSON
+      </button>
+      <label class="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-mono border border-zinc-700 transition cursor-pointer">
+        Load JSON
+        <input id="fileLoadJson" type="file" accept=".json,application/json" class="hidden" />
+      </label>
+      <button id="btnExportWav" class="px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold text-xs font-mono transition shadow">
+        Export WAV
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- Left Palette: Instruments, Note Length, Pitch & Accidentals -->
+    <aside class="w-full lg:w-80 border-b lg:border-b-0 lg:border-r border-zinc-800 bg-zinc-900/50 p-4 flex flex-col gap-5 overflow-y-auto">
+
+      <!-- 1. Instrument Picker -->
+      <section>
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-mono uppercase tracking-wider text-zinc-400">1. Pick Instrument</h2>
+          <span class="text-[11px] font-mono text-zinc-500">Staggered Lanes</span>
+        </div>
+        <div id="instrumentList" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-2">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- 2. Note Length & Pitch / Accidentals -->
+      <section class="border-t border-zinc-800 pt-4">
+        <h2 class="text-xs font-mono uppercase tracking-wider text-zinc-400 mb-2">2. Duration &amp; Pitch</h2>
+
+        <!-- Note Length -->
+        <label class="block text-[11px] font-mono text-zinc-400 mb-1.5">Note Length (Beats)</label>
+        <div id="durationList" class="grid grid-cols-6 gap-1 mb-3">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Pitch Base & Octave -->
+        <div class="grid grid-cols-2 gap-2 mb-3">
+          <div>
+            <label class="block text-[11px] font-mono text-zinc-400 mb-1">Pitch Class</label>
+            <select id="pitchSelect" class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-2.5 py-2 text-sm font-mono text-zinc-100 focus:outline-none focus:border-amber-500">
+              <option value="C">C</option>
+              <option value="D">D</option>
+              <option value="E">E</option>
+              <option value="F">F</option>
+              <option value="G">G</option>
+              <option value="A" selected>A</option>
+              <option value="B">B</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-mono text-zinc-400 mb-1">Octave</label>
+            <select id="octaveSelect" class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-2.5 py-2 text-sm font-mono text-zinc-100 focus:outline-none focus:border-amber-500">
+              <option value="2">2 (Sub)</option>
+              <option value="3">3 (Low)</option>
+              <option value="4" selected>4 (Mid)</option>
+              <option value="5">5 (High)</option>
+              <option value="6">6 (Ultra)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Accidentals -->
+        <label class="block text-[11px] font-mono text-zinc-400 mb-1.5">Accidental</label>
+        <div id="accidentalList" class="grid grid-cols-3 gap-1.5">
+          <button type="button" data-acc="-1" class="acc-btn py-2 rounded-lg bg-zinc-800 border border-zinc-700 text-sm font-mono hover:bg-zinc-700 transition">&#9837; Flat</button>
+          <button type="button" data-acc="0" class="acc-btn py-2 rounded-lg bg-amber-500/20 border-amber-500 text-amber-300 border text-sm font-mono transition">&#9838; Natural</button>
+          <button type="button" data-acc="1" class="acc-btn py-2 rounded-lg bg-zinc-800 border border-zinc-700 text-sm font-mono hover:bg-zinc-700 transition">&#9839; Sharp</button>
+        </div>
+
+        <!-- Human Voice Text Input (shown when Human Voice is selected) -->
+        <div id="voiceTextGroup" class="hidden mt-3 pt-3 border-t border-zinc-800">
+          <label for="voiceTextInput" class="block text-[11px] font-mono text-pink-400 mb-1">Spoken Text (Ethereal English)</label>
+          <input id="voiceTextInput" type="text" value="Listen to the space between." placeholder="Enter English phrase to read..." class="w-full bg-zinc-800 border border-pink-500/50 rounded-lg px-2.5 py-2 text-xs font-mono text-zinc-100 focus:outline-none focus:border-pink-400" />
+        </div>
+
+        <!-- Rhythmic Patch / Repeat Pattern -->
+        <div class="mt-3 pt-3 border-t border-zinc-800">
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="rhythmIntervalSelect" class="text-[11px] font-mono text-zinc-400">Rhythmic Repeat</label>
+            <span id="rhythmSummaryBadge" class="text-[10px] font-mono text-zinc-500">Single hit</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <select id="rhythmIntervalSelect" class="col-span-2 bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1.5 text-xs font-mono text-zinc-100 focus:outline-none focus:border-amber-500">
+              <option value="0" selected>Off (Single)</option>
+              <option value="1">Every beat</option>
+              <option value="2">Every 1/2 bar</option>
+              <option value="4">Every bar</option>
+              <option value="8">Every 2nd bar</option>
+              <option value="12">Every 3rd bar</option>
+              <option value="16">Every 4th bar</option>
+            </select>
+            <div class="flex items-center gap-1 bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1">
+              <span class="text-[10px] font-mono text-zinc-400">&times;</span>
+              <input id="rhythmCountInput" type="number" min="2" max="16" value="4" disabled class="w-full bg-transparent text-xs font-mono text-zinc-100 focus:outline-none text-center disabled:opacity-40" title="Number of repetitions" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Master Effects Rack -->
+      <section class="border-t border-zinc-800 pt-4">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-xs font-mono uppercase tracking-wider text-zinc-400">3. Studio Effects</h2>
+          <button id="btnAudition" class="text-[11px] font-mono px-2 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-amber-400 border border-zinc-700 transition">
+            Test Tone
+          </button>
+        </div>
+
+        <div class="space-y-3 bg-zinc-950/60 p-3 rounded-xl border border-zinc-800/80">
+          <!-- Reverberation -->
+          <div>
+            <div class="flex justify-between text-xs font-mono mb-1">
+              <span class="text-zinc-300">Reverberation</span>
+              <span id="valReverb" class="text-amber-400">25%</span>
+            </div>
+            <input id="fxReverb" type="range" min="0" max="100" value="25" class="w-full accent-amber-500 cursor-pointer" />
+          </div>
+
+          <!-- Distortion -->
+          <div>
+            <div class="flex justify-between text-xs font-mono mb-1">
+              <span class="text-zinc-300">Distort</span>
+              <span id="valDistort" class="text-rose-400">0%</span>
+            </div>
+            <input id="fxDistort" type="range" min="0" max="100" value="0" class="w-full accent-rose-500 cursor-pointer" />
+          </div>
+
+          <!-- Flange -->
+          <div>
+            <div class="flex justify-between text-xs font-mono mb-1">
+              <span class="text-zinc-300">Flange</span>
+              <span id="valFlange" class="text-cyan-400">15%</span>
+            </div>
+            <input id="fxFlange" type="range" min="0" max="100" value="15" class="w-full accent-cyan-500 cursor-pointer" />
+          </div>
+
+          <!-- Fade Out -->
+          <div>
+            <div class="flex justify-between text-xs font-mono mb-1">
+              <span class="text-zinc-300">Fade Out</span>
+              <span id="valFadeOut" class="text-emerald-400">0%</span>
+            </div>
+            <input id="fxFadeOut" type="range" min="0" max="100" value="0" class="w-full accent-emerald-500 cursor-pointer" />
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Center/Right: Modernist Score Page -->
+    <section class="flex-1 flex flex-col bg-zinc-950 p-4 sm:p-6 overflow-hidden">
+      <!-- Score Toolbar -->
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-3">
+          <span class="text-xs font-mono uppercase tracking-wider text-zinc-400">Score Sheet (16 Bars &bull; 64 Beats)</span>
+          <span id="noteCountBadge" class="px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300 font-mono text-xs">0 events</span>
+        </div>
+        <div class="flex items-center gap-2 text-xs font-mono text-zinc-400">
+          <span>Click empty slot on line to place &bull; Click placed note to edit/remove</span>
+        </div>
+      </div>
+
+      <!-- Paper Score Container -->
+      <div class="flex-1 rounded-2xl bg-[#f5f2eb] text-zinc-900 shadow-2xl border border-zinc-700/60 overflow-y-auto p-4 sm:p-6 relative" id="scoreSheetScroll">
+        <!-- Score Header Engraving -->
+        <div class="flex flex-wrap items-end justify-between border-b-2 border-zinc-900 pb-3 mb-6 gap-2">
+          <div>
+            <input id="scoreTitleInput" type="text" value="UNTITLED STUDY NO. 1" class="bg-transparent font-mono font-bold text-lg sm:text-xl tracking-widest uppercase text-zinc-900 focus:outline-none focus:bg-zinc-900/5 rounded px-1 -ml-1 w-full sm:w-96" />
+            <p class="font-mono text-[11px] text-zinc-600 mt-0.5">SINGLE-LINE POLYTIMBRAL NOTATION &mdash; STAGGERED TIMBRAL LANES</p>
+          </div>
+          <!-- Legend on Score -->
+          <div id="scoreLegend" class="flex flex-wrap items-center gap-3 text-xs font-mono">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Unified Modernist Staff Systems (4 systems x 16 beats = 64 beats total) -->
+        <div id="systemsContainer" class="space-y-8 pb-8">
+          <!-- Generated dynamically -->
+        </div>
+
+        <!-- Empty Score Hint Overlay (disappears once first note is placed) -->
+        <div id="emptyHint" class="pointer-events-none flex flex-col items-center justify-center py-6 text-center text-zinc-500">
+          <p class="font-mono text-sm uppercase tracking-wider">Score Page Empty</p>
+          <p class="text-xs mt-1 max-w-md">Select an instrument, note length, and accidental on the left, then click any beat position along the score lines above to place sound events.</p>
+        </div>
+      </div>
+
+      <!-- Selected Note Inspector / Quick Modifier Bar -->
+      <div id="inspectorBar" class="mt-3 rounded-xl bg-zinc-900 border border-zinc-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div id="inspectorInfo" class="text-xs font-mono text-zinc-400">
+          Ready to compose. Pick a voice and click any position on the score line.
+        </div>
+        <div id="inspectorActions" class="hidden flex items-center gap-2">
+          <button id="btnInspAudition" class="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-xs font-mono text-zinc-200 border border-zinc-700">Hear Note</button>
+          <button id="btnInspDeletePattern" class="hidden px-2.5 py-1 rounded bg-amber-950/80 hover:bg-amber-900 text-xs font-mono text-amber-200 border border-amber-800">Delete Pattern</button>
+          <button id="btnInspDelete" class="px-2.5 py-1 rounded bg-rose-950/80 hover:bg-rose-900 text-xs font-mono text-rose-200 border border-rose-800">Delete Note</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toastBox" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 transition-opacity duration-200 bg-zinc-900 border border-zinc-700 text-zinc-100 px-4 py-2.5 rounded-xl shadow-2xl font-mono text-xs">
+  </div>
+
+  <script>
+    /**
+     * SONOR // Modernist Score & Timbre Studio
+     * Complete self-contained modernist score editor, synthesizer, effects processor,
+     * lookahead playback engine, and JSON / 16-bit Stereo WAV exporter.
+     */
+
+    // --- 1. Instrument & Musical Definitions ---
+    const INSTRUMENTS = [
+      {
+        id: 'gong',
+        name: 'Church Bell',
+        color: '#d97706',       // Amber-600
+        bgClass: 'bg-amber-500/20 border-amber-500 text-amber-300',
+        dotClass: 'bg-amber-500',
+        staggerY: -50,          // Lane 1
+        shape: 'diamond',
+        desc: 'Majestic cathedral bronze toll'
+      },
+      {
+        id: 'bongo',
+        name: 'Timber Bongo',
+        color: '#e11d48',       // Rose-600
+        bgClass: 'bg-rose-500/20 border-rose-500 text-rose-300',
+        dotClass: 'bg-rose-500',
+        staggerY: -30,          // Lane 2
+        shape: 'square',
+        desc: 'Clean resonant wood drum'
+      },
+      {
+        id: 'ocarina',
+        name: 'Ocarina',
+        color: '#0284c7',       // Sky-600
+        bgClass: 'bg-sky-500/20 border-sky-500 text-sky-300',
+        dotClass: 'bg-sky-500',
+        staggerY: -10,          // Lane 3
+        shape: 'circle',
+        desc: 'Pure vessel flute tone'
+      },
+      {
+        id: 'theremin',
+        name: 'Theremin',
+        color: '#9333ea',       // Purple-600
+        bgClass: 'bg-purple-500/20 border-purple-500 text-purple-300',
+        dotClass: 'bg-purple-500',
+        staggerY: 10,           // Lane 4
+        shape: 'wave',
+        desc: 'Smooth vibrato sine glide'
+      },
+      {
+        id: 'chimes',
+        name: 'Glass Chimes',
+        color: '#0d9488',       // Teal-600
+        bgClass: 'bg-teal-500/20 border-teal-500 text-teal-300',
+        dotClass: 'bg-teal-500',
+        staggerY: 30,           // Lane 5
+        shape: 'star',
+        desc: 'Crystalline glass harmonics'
+      },
+      {
+        id: 'voice',
+        name: 'Human Voice',
+        color: '#db2777',       // Pink-600
+        bgClass: 'bg-pink-500/20 border-pink-500 text-pink-300',
+        dotClass: 'bg-pink-500',
+        staggerY: 50,           // Lane 6
+        shape: 'speech',
+        desc: 'Ethereal English reading'
+      }
+    ];
+
+    const DURATIONS = [
+      { label: '1/16', beats: 0.25 },
+      { label: '1/8',  beats: 0.5 },
+      { label: '1/4',  beats: 1.0 },
+      { label: '1/2',  beats: 2.0 },
+      { label: '1/1',  beats: 4.0 },
+      { label: '2/1',  beats: 8.0 }
+    ];
+
+    const PITCH_SEMITONES = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+
+    const SYSTEMS = 4;
+    const BEATS_PER_SYSTEM = 16; // 4 bars of 4/4 per system
+    const TOTAL_BEATS = SYSTEMS * BEATS_PER_SYSTEM; // 64 beats (16 bars)
+    const GRID_STEP = 0.25; // 16th note resolution
+
+    // --- 2. Application State ---
+    const state = {
+      title: 'UNTITLED STUDY NO. 1',
+      bpm: 92,
+      selectedInstrument: 'gong',
+      selectedDuration: 1.0,
+      selectedPitch: 'A',
+      selectedOctave: 4,
+      selectedAccidental: 0, // -1 flat, 0 natural, +1 sharp
+      voiceText: 'Listen to the space between.',
+      rhythmIntervalBeats: 0, // 0 = single note; 4 = every bar, 8 = every 2nd bar, etc.
+      rhythmCount: 4,
+      fx: {
+        reverb: 0.25,
+        distort: 0.0,
+        flange: 0.15,
+        fadeOut: 0.0
+      },
+      notes: [], // Empty score initially
+      selectedNoteId: null
+    };
+
+    // --- 3. Audio Engine & Playback Management ---
+    let liveAudioCtx = null;
+    let liveMasterChain = null;
+    let isPlaying = false;
+    let playStartTime = 0;
+    let playTotalDuration = 0;
+    let playRafId = null;
+    let schedulerTimerId = null;
+    let scheduledNoteIds = new Set();
+    let activeAudioNodes = [];
+    let activeTimers = [];
+    let activeUtterances = []; // Keeps speech utterances alive against browser GC
+    let cachedEnglishVoice = null;
+
+    /**
+     * Converts pitch name, octave, and accidental to frequency in Hz (A4 = 440Hz).
+     */
+    function noteToFreq(pitch, octave, accidental) {
+      const semi = PITCH_SEMITONES[pitch] + Number(accidental);
+      const midi = (Number(octave) + 1) * 12 + semi;
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    function formatPitchLabel(pitch, octave, accidental) {
+      const accChar = accidental === 1 ? '♯' : accidental === -1 ? '♭' : '';
+      return `${pitch}${accChar}${octave}`;
+    }
+
+    function getInstrumentById(id) {
+      return INSTRUMENTS.find(i => i.id === id) || INSTRUMENTS[0];
+    }
+
+    /**
+     * Shows a brief non-blocking toast notification.
+     */
+    let toastTimeout = null;
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      box.textContent = msg;
+      box.classList.remove('opacity-0');
+      box.classList.add('opacity-100');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        box.classList.remove('opacity-100');
+        box.classList.add('opacity-0');
+      }, 2400);
+    }
+
+    /**
+     * Generates a stereo decaying noise impulse response for lush convolution reverb.
+     */
+    function createReverbImpulse(ctx, duration = 2.8, decay = 2.6) {
+      const rate = ctx.sampleRate;
+      const length = Math.floor(rate * duration);
+      const impulse = ctx.createBuffer(2, length, rate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = impulse.getChannelData(ch);
+        for (let i = 0; i < length; i++) {
+          const env = Math.pow(1 - i / length, decay);
+          data[i] = (Math.random() * 2 - 1) * env * 0.55;
+        }
+      }
+      return impulse;
+    }
+
+    /**
+     * Generates a soft-clipping waveshaper curve for distortion.
+     */
+    function makeDistortionCurve(amount) {
+      const k = amount * 110;
+      const nSamples = 44100;
+      const curve = new Float32Array(nSamples);
+      const deg = Math.PI / 180;
+      for (let i = 0; i < nSamples; i++) {
+        const x = (i * 2) / nSamples - 1;
+        curve[i] = ((3 + k) * x * 20 * deg) / (Math.PI + k * Math.abs(x));
+      }
+      return curve;
+    }
+
+    /**
+     * Builds the master studio FX graph:
+     * Input -> Clarity Highpass -> Distortion (Clean Dry/Wet) -> Flange (Dry/Wet) -> Reverb (Dry/Wet) -> Compressor -> Post-Compressor Fade Out -> Destination
+     */
+    function buildMasterFxChain(ctx, fxSettings) {
+      const input = ctx.createGain();
+      input.gain.value = 0.72; // Generous polyphonic headroom
+
+      // Subtle sub-bass clarity filter so overlapping tones stay clean
+      const clarityHp = ctx.createBiquadFilter();
+      clarityHp.type = 'highpass';
+      clarityHp.frequency.value = 34;
+
+      // 1. Distortion (clean dry/wet bypass so 0% has zero clipping)
+      const distDry = ctx.createGain();
+      const distWet = ctx.createGain();
+      const shaper = ctx.createWaveShaper();
+      shaper.oversample = '4x';
+      const distMerge = ctx.createGain();
+
+      // 2. Flange (modulated short delay)
+      const flangeDry = ctx.createGain();
+      const flangeWet = ctx.createGain();
+      const flangeDelay = ctx.createDelay(0.05);
+      flangeDelay.delayTime.value = 0.005;
+      const flangeFeedback = ctx.createGain();
+      flangeFeedback.gain.value = 0.35;
+      const flangeLfo = ctx.createOscillator();
+      const flangeLfoGain = ctx.createGain();
+      flangeLfo.frequency.value = 0.38;
+      flangeLfoGain.gain.value = 0.003;
+      flangeLfo.connect(flangeLfoGain);
+      flangeLfoGain.connect(flangeDelay.delayTime);
+      flangeLfo.start();
+      const flangeMerge = ctx.createGain();
+
+      // 3. Reverberation (Convolution)
+      const revDry = ctx.createGain();
+      const revWet = ctx.createGain();
+      const convolver = ctx.createConvolver();
+      convolver.buffer = createReverbImpulse(ctx, 3.0, 2.5);
+      const revMerge = ctx.createGain();
+
+      // 4. Master Dynamics Compressor (prevents polyphonic distortion)
+      const compressor = ctx.createDynamicsCompressor();
+      compressor.threshold.value = -12;
+      compressor.knee.value = 18;
+      compressor.ratio.value = 4;
+      compressor.attack.value = 0.005;
+      compressor.release.value = 0.18;
+
+      // 5. Post-Compressor Master Fade Out Gain (fades full mix + reverb tail smoothly)
+      const fadeGain = ctx.createGain();
+      fadeGain.gain.value = 1.0;
+
+      // Connect graph
+      input.connect(clarityHp);
+
+      clarityHp.connect(distDry);
+      clarityHp.connect(shaper);
+      shaper.connect(distWet);
+      distDry.connect(distMerge);
+      distWet.connect(distMerge);
+
+      distMerge.connect(flangeDry);
+      distMerge.connect(flangeDelay);
+      flangeDelay.connect(flangeFeedback);
+      flangeFeedback.connect(flangeDelay);
+      flangeDelay.connect(flangeWet);
+      flangeDry.connect(flangeMerge);
+      flangeWet.connect(flangeMerge);
+
+      flangeMerge.connect(revDry);
+      flangeMerge.connect(convolver);
+      convolver.connect(revWet);
+      revDry.connect(revMerge);
+      revWet.connect(revMerge);
+
+      revMerge.connect(compressor);
+      compressor.connect(fadeGain);
+      fadeGain.connect(ctx.destination);
+
+      const chain = {
+        input,
+        distDry, distWet, shaper,
+        flangeDry, flangeWet, flangeFeedback, flangeLfo,
+        revDry, revWet,
+        fadeGain,
+        update(fx) {
+          const d = Math.max(0, Math.min(1, fx.distort));
+          if (d <= 0.001) {
+            distDry.gain.value = 1.0;
+            distWet.gain.value = 0.0;
+          } else {
+            shaper.curve = makeDistortionCurve(d);
+            distDry.gain.value = 1.0 - d * 0.72;
+            distWet.gain.value = d * 0.65;
+          }
+
+          const fl = Math.max(0, Math.min(1, fx.flange));
+          flangeDry.gain.value = 1.0 - fl * 0.35;
+          flangeWet.gain.value = fl * 0.65;
+          flangeFeedback.gain.value = fl * 0.48;
+
+          const rv = Math.max(0, Math.min(1, fx.reverb));
+          revDry.gain.value = 1.0 - rv * 0.32;
+          revWet.gain.value = rv * 0.85;
+        }
+      };
+
+      chain.update(fxSettings);
+      return chain;
+    }
+
+    function ensureLiveAudio() {
+      if (!liveAudioCtx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        liveAudioCtx = new AudioCtx();
+        liveMasterChain = buildMasterFxChain(liveAudioCtx, state.fx);
+      }
+      if (liveAudioCtx.state === 'suspended') {
+        liveAudioCtx.resume().catch(() => {});
+      }
+      return { ctx: liveAudioCtx, dest: liveMasterChain.input };
+    }
+
+    /**
+     * Selects the smoothest available English voice for the Ethereal Text Reader.
+     */
+    function pickEtherealEnglishVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (!voices.length) return cachedEnglishVoice;
+      const enVoices = voices.filter(v => /^en(-|_)/i.test(v.lang));
+      if (!enVoices.length) return voices[0] || null;
+      const preferred = enVoices.find(v =>
+        /google uk english female|samantha|victoria|karen|serena|moira|libby|sonia|natural|neural/i.test(v.name)
+      );
+      cachedEnglishVoice = preferred || enVoices.find(v => /en-gb/i.test(v.lang)) || enVoices[0];
+      return cachedEnglishVoice;
+    }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => { pickEtherealEnglishVoice(); };
+      pickEtherealEnglishVoice();
+    }
+
+    /**
+     * Triggers an English ethereal spoken phrase via Web Speech API (live mode only),
+     * with AudioContext wake-up guards so subsequent instrument tracks always play.
+     */
+    function speakEtherealEnglish(text) {
+      if (!('speechSynthesis' in window)) return;
+      const cleanText = (text || '').trim();
+      if (!cleanText) return;
+      try {
+        const utter = new SpeechSynthesisUtterance(cleanText);
+        const voice = pickEtherealEnglishVoice();
+        if (voice) utter.voice = voice;
+        utter.lang = voice ? voice.lang : 'en-GB';
+        utter.rate = 0.78;   // Slow, contemplative cadence
+        utter.pitch = 1.12;  // Airy, lifted ethereal register
+        utter.volume = 0.88;
+
+        // Guard AudioContext against browser suspension during/after TTS
+        const wakeAudio = () => {
+          if (liveAudioCtx && liveAudioCtx.state === 'suspended') {
+            liveAudioCtx.resume().catch(() => {});
+          }
+        };
+        utter.onstart = wakeAudio;
+        utter.onend = () => {
+          wakeAudio();
+          activeUtterances = activeUtterances.filter(u => u !== utter);
+        };
+        utter.onerror = () => {
+          wakeAudio();
+          activeUtterances = activeUtterances.filter(u => u !== utter);
+        };
+
+        activeUtterances.push(utter);
+        window.speechSynthesis.speak(utter);
+      } catch (err) {
+        // Non-fatal if speech synthesis is restricted
+      }
+    }
+
+    /**
+     * Synthesizes a single modernist instrument event into any AudioContext (live or offline).
+     */
+    function scheduleInstrumentEvent(ctx, dest, note, startTime, durationSec, isOffline = false) {
+      const freq = noteToFreq(note.pitch, note.octave, note.accidental);
+      const trackNode = (node) => {
+        if (!isOffline) activeAudioNodes.push(node);
+      };
+
+      if (note.instrument === 'gong') {
+        // Majestic Cathedral Church Bell:
+        // Deep bronze register, iron-clapper FM strike transient, low bronze body thump,
+        // twin-wall detuned bell partials, and warm bronze saturation.
+        const bellBase = Math.max(65, Math.min(freq * 0.5, 290));
+        const tailDur = Math.max(5.6, durationSec + 4.4);
+
+        const bellBus = ctx.createGain();
+        bellBus.gain.setValueAtTime(1.18, startTime);
+
+        // Subtle warm bronze saturation for commanding cathedral weight
+        const bronzeDrive = ctx.createWaveShaper();
+        const curve = new Float32Array(1024);
+        for (let i = 0; i < 1024; i++) {
+          const x = (i * 2) / 1024 - 1;
+          curve[i] = Math.tanh(x * 1.65);
+        }
+        bronzeDrive.curve = curve;
+
+        bellBus.connect(bronzeDrive);
+        bronzeDrive.connect(dest);
+
+        // 1. Heavy Iron Clapper Metallic Strike (short FM burst)
+        const clapperCar = ctx.createOscillator();
+        const clapperMod = ctx.createOscillator();
+        const clapperModGain = ctx.createGain();
+        const clapperEnv = ctx.createGain();
+        clapperCar.type = 'triangle';
+        clapperCar.frequency.setValueAtTime(bellBase * 2.41, startTime);
+        clapperMod.type = 'sine';
+        clapperMod.frequency.setValueAtTime(bellBase * 6.83, startTime);
+        clapperModGain.gain.setValueAtTime(bellBase * 4.5, startTime);
+        clapperModGain.gain.exponentialRampToValueAtTime(1, startTime + 0.14);
+
+        clapperEnv.gain.setValueAtTime(0.0001, startTime);
+        clapperEnv.gain.linearRampToValueAtTime(0.38, startTime + 0.004);
+        clapperEnv.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.18);
+
+        clapperMod.connect(clapperModGain);
+        clapperModGain.connect(clapperCar.frequency);
+        clapperCar.connect(clapperEnv);
+        clapperEnv.connect(bellBus);
+        clapperCar.start(startTime);
+        clapperMod.start(startTime);
+        clapperCar.stop(startTime + 0.2);
+        clapperMod.stop(startTime + 0.2);
+        trackNode(clapperCar);
+        trackNode(clapperMod);
+
+        // 2. Deep Bronze Body Impact Thump
+        const thumpOsc = ctx.createOscillator();
+        const thumpEnv = ctx.createGain();
+        thumpOsc.type = 'sine';
+        thumpOsc.frequency.setValueAtTime(bellBase * 0.72, startTime);
+        thumpOsc.frequency.exponentialRampToValueAtTime(bellBase * 0.48, startTime + 0.25);
+        thumpEnv.gain.setValueAtTime(0.0001, startTime);
+        thumpEnv.gain.linearRampToValueAtTime(0.45, startTime + 0.008);
+        thumpEnv.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.42);
+        thumpOsc.connect(thumpEnv);
+        thumpEnv.connect(bellBus);
+        thumpOsc.start(startTime);
+        thumpOsc.stop(startTime + 0.45);
+        trackNode(thumpOsc);
+
+        // 3. Majestic Cathedral Bell Partials (Bourdon Hum, Prime, Minor Tierce, Quint, Nominal, Deciem, Superquint, Octave Nominal)
+        const partials = [
+          { ratio: 0.5,   amp: 0.44, decay: tailDur * 1.0,  detune: 0.5 },  // Bourdon Hum
+          { ratio: 1.0,   amp: 0.36, decay: tailDur * 0.90, detune: 0.8 },  // Prime
+          { ratio: 1.189, amp: 0.24, decay: tailDur * 0.78, detune: 1.3 },  // Minor-third Tierce (solemn cathedral character)
+          { ratio: 1.5,   amp: 0.16, decay: tailDur * 0.62, detune: 1.1 },  // Quint
+          { ratio: 2.0,   amp: 0.38, decay: tailDur * 0.68, detune: 1.6 },  // Nominal (strike pitch anchor)
+          { ratio: 2.51,  amp: 0.13, decay: tailDur * 0.44, detune: 2.0 },  // Deciem
+          { ratio: 3.0,   amp: 0.11, decay: tailDur * 0.36, detune: 2.4 },  // Superquint
+          { ratio: 4.0,   amp: 0.08, decay: tailDur * 0.26, detune: 3.1 }   // Octave Nominal
+        ];
+
+        partials.forEach(p => {
+          // Twin-wall detuned oscillators create natural bronze shimmer & beating
+          [-1, 1].forEach(side => {
+            const osc = ctx.createOscillator();
+            const env = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(bellBase * p.ratio + side * p.detune * 0.35, startTime);
+
+            const peak = p.amp * 0.52;
+            env.gain.setValueAtTime(0.0001, startTime);
+            env.gain.linearRampToValueAtTime(peak, startTime + 0.012);
+            env.gain.exponentialRampToValueAtTime(peak * 0.45, startTime + p.decay * 0.35);
+            env.gain.exponentialRampToValueAtTime(0.0001, startTime + p.decay);
+
+            osc.connect(env);
+            env.connect(bellBus);
+            osc.start(startTime);
+            osc.stop(startTime + p.decay + 0.05);
+            trackNode(osc);
+          });
+        });
+      }
+      else if (note.instrument === 'bongo') {
+        // Timber Bongo: Clean woody resonant membrane + crisp dry wood strike click
+        const decay = Math.min(0.45, Math.max(0.16, durationSec * 0.45));
+        const bodyOsc = ctx.createOscillator();
+        const bodyEnv = ctx.createGain();
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(freq * 1.15, startTime);
+        bp.Q.value = 2.4;
+
+        bodyOsc.type = 'triangle';
+        bodyOsc.frequency.setValueAtTime(freq * 1.55, startTime);
+        bodyOsc.frequency.exponentialRampToValueAtTime(freq * 0.92, startTime + 0.055);
+        bodyOsc.frequency.exponentialRampToValueAtTime(freq * 0.85, startTime + decay);
+
+        bodyEnv.gain.setValueAtTime(0.0001, startTime);
+        bodyEnv.gain.linearRampToValueAtTime(0.55, startTime + 0.004);
+        bodyEnv.gain.exponentialRampToValueAtTime(0.0001, startTime + decay);
+
+        bodyOsc.connect(bp);
+        bp.connect(bodyEnv);
+        bodyEnv.connect(dest);
+        bodyOsc.start(startTime);
+        bodyOsc.stop(startTime + decay + 0.03);
+        trackNode(bodyOsc);
+
+        // Dry wood rim transient
+        const clickOsc = ctx.createOscillator();
+        const clickEnv = ctx.createGain();
+        clickOsc.type = 'sine';
+        clickOsc.frequency.setValueAtTime(freq * 3.1, startTime);
+        clickOsc.frequency.exponentialRampToValueAtTime(freq * 1.6, startTime + 0.018);
+        clickEnv.gain.setValueAtTime(0.28, startTime);
+        clickEnv.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.025);
+        clickOsc.connect(clickEnv);
+        clickEnv.connect(dest);
+        clickOsc.start(startTime);
+        clickOsc.stop(startTime + 0.03);
+        trackNode(clickOsc);
+      }
+      else if (note.instrument === 'ocarina') {
+        // Ocarina: Pure, clear hollow vessel sine + subtle octave overtone & delicate breath onset
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const g1 = ctx.createGain();
+        const g2 = ctx.createGain();
+        const env = ctx.createGain();
+
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(freq, startTime);
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(freq * 2, startTime);
+        g1.gain.value = 0.86;
+        g2.gain.value = 0.07;
+
+        // Gentle breath chiff on onset
+        const chiffOsc = ctx.createOscillator();
+        const chiffEnv = ctx.createGain();
+        chiffOsc.type = 'triangle';
+        chiffOsc.frequency.setValueAtTime(freq * 2.98, startTime);
+        chiffEnv.gain.setValueAtTime(0.0001, startTime);
+        chiffEnv.gain.linearRampToValueAtTime(0.04, startTime + 0.015);
+        chiffEnv.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.07);
+        chiffOsc.connect(chiffEnv);
+        chiffEnv.connect(dest);
+        chiffOsc.start(startTime);
+        chiffOsc.stop(startTime + 0.08);
+        trackNode(chiffOsc);
+
+        const attack = Math.min(0.06, durationSec * 0.25);
+        const release = Math.min(0.14, durationSec * 0.3);
+        env.gain.setValueAtTime(0.0001, startTime);
+        env.gain.linearRampToValueAtTime(0.32, startTime + attack);
+        env.gain.setValueAtTime(0.28, Math.max(startTime + attack, startTime + durationSec - release));
+        env.gain.exponentialRampToValueAtTime(0.0001, startTime + durationSec + 0.04);
+
+        osc1.connect(g1);
+        osc2.connect(g2);
+        g1.connect(env);
+        g2.connect(env);
+        env.connect(dest);
+
+        osc1.start(startTime);
+        osc2.start(startTime);
+        osc1.stop(startTime + durationSec + 0.06);
+        osc2.stop(startTime + durationSec + 0.06);
+        trackNode(osc1);
+        trackNode(osc2);
+      }
+      else if (note.instrument === 'theremin') {
+        // Theremin: Smooth sine glide with expressive vibrato LFO
+        const osc = ctx.createOscillator();
+        const lfo = ctx.createOscillator();
+        const lfoGain = ctx.createGain();
+        const env = ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq * 0.96, startTime);
+        osc.frequency.exponentialRampToValueAtTime(freq, startTime + Math.min(0.14, durationSec * 0.3));
+
+        lfo.type = 'sine';
+        lfo.frequency.setValueAtTime(5.6, startTime);
+        lfoGain.gain.setValueAtTime(freq * 0.014, startTime);
+
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+
+        const attack = Math.min(0.12, durationSec * 0.3);
+        const release = Math.min(0.18, durationSec * 0.35);
+        env.gain.setValueAtTime(0.0001, startTime);
+        env.gain.linearRampToValueAtTime(0.26, startTime + attack);
+        env.gain.setValueAtTime(0.24, Math.max(startTime + attack, startTime + durationSec - release));
+        env.gain.exponentialRampToValueAtTime(0.0001, startTime + durationSec + 0.06);
+
+        osc.connect(env);
+        env.connect(dest);
+
+        osc.start(startTime);
+        lfo.start(startTime);
+        osc.stop(startTime + durationSec + 0.08);
+        lfo.stop(startTime + durationSec + 0.08);
+        trackNode(osc);
+        trackNode(lfo);
+      }
+      else if (note.instrument === 'chimes') {
+        // Glass Chimes: Crystalline high-register glass partials with shimmering decay
+        const chimeBase = Math.max(520, freq * 2);
+        const tail = Math.max(1.8, durationSec + 1.1);
+        const glassPartials = [
+          { ratio: 1.0,  amp: 0.22, decay: tail },
+          { ratio: 2.32, amp: 0.13, decay: tail * 0.65 },
+          { ratio: 4.18, amp: 0.07, decay: tail * 0.38 },
+          { ratio: 6.45, amp: 0.035, decay: tail * 0.2 }
+        ];
+        glassPartials.forEach(gp => {
+          const osc = ctx.createOscillator();
+          const env = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(chimeBase * gp.ratio, startTime);
+          env.gain.setValueAtTime(0.0001, startTime);
+          env.gain.linearRampToValueAtTime(gp.amp, startTime + 0.003);
+          env.gain.exponentialRampToValueAtTime(0.0001, startTime + gp.decay);
+          osc.connect(env);
+          env.connect(dest);
+          osc.start(startTime);
+          osc.stop(startTime + gp.decay + 0.03);
+          trackNode(osc);
+        });
+      }
+      else if (note.instrument === 'voice') {
+        // Human Voice (Ethereal English Reading):
+        // Soft harmonic atmospheric shimmer veil underneath the spoken English text
+        const veilDur = Math.max(1.8, durationSec + 0.8);
+        const veilBase = Math.max(220, Math.min(freq, 520));
+        [1, 1.5, 2].forEach((mult, idx) => {
+          const osc = ctx.createOscillator();
+          const env = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(veilBase * mult, startTime);
+          const peak = idx === 0 ? 0.045 : idx === 1 ? 0.025 : 0.015;
+          env.gain.setValueAtTime(0.0001, startTime);
+          env.gain.linearRampToValueAtTime(peak, startTime + 0.35);
+          env.gain.exponentialRampToValueAtTime(0.0001, startTime + veilDur);
+          osc.connect(env);
+          env.connect(dest);
+          osc.start(startTime);
+          osc.stop(startTime + veilDur + 0.04);
+          trackNode(osc);
+        });
+
+        // Trigger Web Speech API in live playback
+        if (!isOffline) {
+          const delayMs = Math.max(0, (startTime - ctx.currentTime) * 1000);
+          const timerId = setTimeout(() => {
+            speakEtherealEnglish(note.text || state.voiceText || 'Listen to the space between.');
+          }, delayMs);
+          activeTimers.push(timerId);
+        }
+      }
+    }
+
+    /**
+     * Auditions a single note immediately using the current FX settings.
+     */
+    function auditionCurrentSelection(overrideNote = null) {
+      const { ctx, dest } = ensureLiveAudio();
+      liveMasterChain.update(state.fx);
+      liveMasterChain.fadeGain.gain.cancelScheduledValues(ctx.currentTime);
+      liveMasterChain.fadeGain.gain.setValueAtTime(1.0, ctx.currentTime);
+
+      const note = overrideNote || {
+        instrument: state.selectedInstrument,
+        pitch: state.selectedPitch,
+        octave: state.selectedOctave,
+        accidental: state.selectedAccidental,
+        duration: state.selectedDuration,
+        text: state.voiceText
+      };
+      const secPerBeat = 60 / state.bpm;
+      const durSec = Math.max(0.25, Math.min(2.5, note.duration * secPerBeat));
+      scheduleInstrumentEvent(ctx, dest, note, ctx.currentTime + 0.02, durSec, false);
+    }
+
+    /**
+     * Stops all currently playing audio, cancels scheduled events & speech, and resets playheads.
+     */
+    function stopPlayback() {
+      isPlaying = false;
+
+      if (playRafId !== null) {
+        cancelAnimationFrame(playRafId);
+        playRafId = null;
+      }
+
+      if (schedulerTimerId !== null) {
+        clearInterval(schedulerTimerId);
+        schedulerTimerId = null;
+      }
+
+      activeTimers.forEach(t => clearTimeout(t));
+      activeTimers = [];
+      scheduledNoteIds.clear();
+
+      activeAudioNodes.forEach(node => {
+        try { node.stop(); } catch (_) {}
+        try { node.disconnect(); } catch (_) {}
+      });
+      activeAudioNodes = [];
+
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (_) {}
+      }
+      activeUtterances = [];
+
+      if (liveAudioCtx && liveMasterChain) {
+        try {
+          const now = liveAudioCtx.currentTime;
+          liveMasterChain.fadeGain.gain.cancelScheduledValues(now);
+          liveMasterChain.fadeGain.gain.setValueAtTime(1.0, now);
+        } catch (_) {}
+      }
+
+      document.querySelectorAll('.playhead-cursor').forEach(el => {
+        el.classList.add('hidden');
+      });
+
+      const btnPlay = document.getElementById('btnPlay');
+      if (btnPlay) {
+        btnPlay.classList.remove('bg-amber-400');
+        btnPlay.classList.add('bg-emerald-500');
+        btnPlay.querySelector('span').textContent = 'Play';
+      }
+    }
+
+    /**
+     * Starts playback using an incremental lookahead scheduler so playback never superposes
+     * and recovers cleanly even after long speech readouts.
+     */
+    async function startPlayback() {
+      if (state.notes.length === 0) {
+        showToast('Score is empty. Place some notes first.');
+        return;
+      }
+
+      // Always stop existing playback first so multiple Play clicks never superpose
+      stopPlayback();
+
+      const { ctx, dest } = ensureLiveAudio();
+      if (ctx.state === 'suspended') {
+        try { await ctx.resume(); } catch (_) {}
+      }
+
+      liveMasterChain.update(state.fx);
+
+      const secPerBeat = 60 / state.bpm;
+      const lastBeatEnd = state.notes.reduce((max, n) => Math.max(max, n.startBeat + n.duration), 4);
+      const hasBell = state.notes.some(n => n.instrument === 'gong');
+      const tailPad = hasBell ? 5.2 : 2.6;
+
+      playStartTime = ctx.currentTime + 0.08;
+      const musicalDuration = lastBeatEnd * secPerBeat;
+      playTotalDuration = musicalDuration + tailPad;
+      isPlaying = true;
+      scheduledNoteIds.clear();
+
+      // Schedule Post-Compressor Master Fade Out
+      const fadeGain = liveMasterChain.fadeGain.gain;
+      fadeGain.cancelScheduledValues(ctx.currentTime);
+      fadeGain.setValueAtTime(1.0, ctx.currentTime);
+      if (state.fx.fadeOut > 0.01) {
+        const fadeDur = Math.max(0.6, musicalDuration * state.fx.fadeOut * 0.85);
+        const fadeStart = Math.max(playStartTime + 0.1, playStartTime + musicalDuration - fadeDur);
+        const fadeEnd = playStartTime + musicalDuration + Math.min(1.4, tailPad * 0.5);
+        fadeGain.setValueAtTime(1.0, fadeStart);
+        fadeGain.linearRampToValueAtTime(0.0001, fadeEnd);
+      }
+
+      const btnPlay = document.getElementById('btnPlay');
+      btnPlay.classList.remove('bg-emerald-500');
+      btnPlay.classList.add('bg-amber-400');
+      btnPlay.querySelector('span').textContent = 'Playing...';
+
+      // Incremental lookahead scheduler (schedules notes 0.35s ahead)
+      const LOOKAHEAD_SEC = 0.35;
+      const scheduleChunk = () => {
+        if (!isPlaying) return;
+        if (ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        const horizon = ctx.currentTime + LOOKAHEAD_SEC;
+        for (const note of state.notes) {
+          if (scheduledNoteIds.has(note.id)) continue;
+          const noteTime = playStartTime + note.startBeat * secPerBeat;
+          if (noteTime <= horizon) {
+            scheduledNoteIds.add(note.id);
+            const durSec = Math.max(0.12, note.duration * secPerBeat);
+            scheduleInstrumentEvent(ctx, dest, note, Math.max(ctx.currentTime + 0.01, noteTime), durSec, false);
+          }
+        }
+      };
+
+      scheduleChunk();
+      schedulerTimerId = setInterval(scheduleChunk, 75);
+
+      updatePlayhead();
+    }
+
+    /**
+     * Animates the vertical playhead cursor across systems and auto-stops at score end.
+     */
+    function updatePlayhead() {
+      if (!isPlaying || !liveAudioCtx) return;
+
+      if (liveAudioCtx.state === 'suspended') {
+        liveAudioCtx.resume().catch(() => {});
+      }
+
+      const elapsed = liveAudioCtx.currentTime - playStartTime;
+      if (elapsed >= playTotalDuration) {
+        stopPlayback();
+        return;
+      }
+
+      const secPerBeat = 60 / state.bpm;
+      const currentBeat = Math.max(0, elapsed / secPerBeat);
+
+      const cursors = document.querySelectorAll('.playhead-cursor');
+      cursors.forEach((cursor, sysIdx) => {
+        const sysStart = sysIdx * BEATS_PER_SYSTEM;
+        const sysEnd = sysStart + BEATS_PER_SYSTEM;
+        if (currentBeat >= sysStart && currentBeat < sysEnd) {
+          const pct = ((currentBeat - sysStart) / BEATS_PER_SYSTEM) * 100;
+          cursor.style.left = `${pct}%`;
+          cursor.classList.remove('hidden');
+        } else {
+          cursor.classList.add('hidden');
+        }
+      });
+
+      playRafId = requestAnimationFrame(updatePlayhead);
+    }
+
+    // --- 4. Offline WAV Export ---
+    function encodeWavFromAudioBuffer(buffer) {
+      const numChannels = buffer.numberOfChannels;
+      const sampleRate = buffer.sampleRate;
+      const numFrames = buffer.length;
+      const bytesPerSample = 2;
+      const blockAlign = numChannels * bytesPerSample;
+      const dataSize = numFrames * blockAlign;
+      const arrayBuffer = new ArrayBuffer(44 + dataSize);
+      const view = new DataView(arrayBuffer);
+
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i++) {
+          view.setUint8(offset + i, str.charCodeAt(i));
+        }
+      };
+
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + dataSize, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true); // PCM
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * blockAlign, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, dataSize, true);
+
+      const channels = [];
+      for (let c = 0; c < numChannels; c++) {
+        channels.push(buffer.getChannelData(c));
+      }
+
+      let offset = 44;
+      for (let i = 0; i < numFrames; i++) {
+        for (let c = 0; c < numChannels; c++) {
+          let sample = Math.max(-1, Math.min(1, channels[c][i]));
+          sample = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
+          view.setInt16(offset, sample, true);
+          offset += 2;
+        }
+      }
+
+      return new Blob([arrayBuffer], { type: 'audio/wav' });
+    }
+
+    async function exportScoreToWav() {
+      if (state.notes.length === 0) {
+        showToast('Cannot export empty score.');
+        return;
+      }
+
+      const btn = document.getElementById('btnExportWav');
+      const prevLabel = btn.textContent;
+      btn.textContent = 'Rendering...';
+      btn.disabled = true;
+
+      try {
+        const sampleRate = 44100;
+        const secPerBeat = 60 / state.bpm;
+        const lastBeatEnd = state.notes.reduce((max, n) => Math.max(max, n.startBeat + n.duration), 4);
+        const hasBell = state.notes.some(n => n.instrument === 'gong');
+        const musicalDuration = lastBeatEnd * secPerBeat;
+        const tailPad = hasBell ? 5.8 : 3.0;
+        const totalDuration = musicalDuration + tailPad;
+
+        const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        const offlineCtx = new OfflineCtx(2, Math.ceil(totalDuration * sampleRate), sampleRate);
+        const offlineFx = buildMasterFxChain(offlineCtx, state.fx);
+
+        // Apply post-compressor Fade Out to rendered WAV
+        if (state.fx.fadeOut > 0.01) {
+          const fadeDur = Math.max(0.6, musicalDuration * state.fx.fadeOut * 0.85);
+          const fadeStart = Math.max(0.1, musicalDuration - fadeDur);
+          const fadeEnd = musicalDuration + Math.min(1.4, tailPad * 0.5);
+          offlineFx.fadeGain.gain.setValueAtTime(1.0, 0);
+          offlineFx.fadeGain.gain.setValueAtTime(1.0, fadeStart);
+          offlineFx.fadeGain.gain.linearRampToValueAtTime(0.0001, fadeEnd);
+        }
+
+        for (const note of state.notes) {
+          const startTime = 0.05 + note.startBeat * secPerBeat;
+          const durSec = Math.max(0.12, note.duration * secPerBeat);
+          scheduleInstrumentEvent(offlineCtx, offlineFx.input, note, startTime, durSec, true);
+        }
+
+        const renderedBuffer = await offlineCtx.startRendering();
+        const wavBlob = encodeWavFromAudioBuffer(renderedBuffer);
+        const url = URL.createObjectURL(wavBlob);
+        const a = document.createElement('a');
+        const safeName = (state.title || 'modernist_score').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+        a.href = url;
+        a.download = `${safeName}.wav`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+
+        const hasVoice = state.notes.some(n => n.instrument === 'voice');
+        showToast(hasVoice ? 'WAV exported (with ethereal vocal shimmer)' : 'Stereo WAV exported successfully');
+      } catch (err) {
+        showToast('WAV render error: ' + err.message);
+      } finally {
+        btn.textContent = prevLabel;
+        btn.disabled = false;
+      }
+    }
+
+    // --- 5. JSON Export & Import ---
+    function exportScoreToJson() {
+      const payload = {
+        app: 'SONOR_MODERNIST_SCORE',
+        version: 2,
+        title: state.title,
+        bpm: state.bpm,
+        fx: state.fx,
+        notes: state.notes
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const safeName = (state.title || 'modernist_score').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+      a.href = url;
+      a.download = `${safeName}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Score saved as JSON');
+    }
+
+    function importScoreFromJson(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (!Array.isArray(data.notes)) {
+            throw new Error('Invalid score format');
+          }
+          stopPlayback();
+          state.title = typeof data.title === 'string' ? data.title : 'LOADED STUDY';
+          state.bpm = Math.max(30, Math.min(240, Number(data.bpm) || 92));
+          if (data.fx) {
+            state.fx.reverb = Number(data.fx.reverb) || 0;
+            state.fx.distort = Number(data.fx.distort) || 0;
+            state.fx.flange = Number(data.fx.flange) || 0;
+            state.fx.fadeOut = Number(data.fx.fadeOut) || 0;
+          }
+          const validIds = new Set(INSTRUMENTS.map(i => i.id));
+          state.notes = data.notes
+            .filter(n => validIds.has(n.instrument))
+            .map(n => ({
+              id: n.id || ('n_' + Math.random().toString(36).slice(2, 9)),
+              startBeat: Number(n.startBeat) || 0,
+              duration: Number(n.duration) || 1,
+              instrument: n.instrument,
+              pitch: n.pitch || 'A',
+              octave: Number(n.octave) || 4,
+              accidental: Number(n.accidental) || 0,
+              text: n.text,
+              patternId: n.patternId
+            }));
+          state.selectedNoteId = null;
+
+          // Sync UI controls
+          document.getElementById('scoreTitleInput').value = state.title;
+          document.getElementById('tempoInput').value = state.bpm;
+          syncFxSlidersFromState();
+          renderScoreSystems();
+          updateInspector();
+          showToast(`Loaded "${state.title}" (${state.notes.length} events)`);
+        } catch (err) {
+          showToast('Failed to load JSON: ' + err.message);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // --- 6. UI Rendering ---
+    function renderInstrumentPalette() {
+      const list = document.getElementById('instrumentList');
+      list.innerHTML = '';
+
+      INSTRUMENTS.forEach(inst => {
+        const isSelected = state.selectedInstrument === inst.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-full text-left px-3 py-2 rounded-xl border transition flex items-center gap-2.5 ${
+          isSelected
+            ? inst.bgClass + ' shadow'
+            : 'bg-zinc-900/80 border-zinc-800 text-zinc-300 hover:bg-zinc-800/80'
+        }`;
+        btn.innerHTML = `
+          <span class="w-3 h-3 rounded-full shrink-0 ${inst.dotClass}"></span>
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-semibold truncate">${inst.name}</div>
+            <div class="text-[10px] font-mono opacity-70 truncate">${inst.desc}</div>
+          </div>
+        `;
+        btn.addEventListener('click', () => {
+          state.selectedInstrument = inst.id;
+          state.selectedNoteId = null;
+          renderInstrumentPalette();
+          document.getElementById('voiceTextGroup').classList.toggle('hidden', inst.id !== 'voice');
+          updateInspector();
+        });
+        list.appendChild(btn);
+      });
+    }
+
+    function renderDurationButtons() {
+      const container = document.getElementById('durationList');
+      container.innerHTML = '';
+
+      DURATIONS.forEach(d => {
+        const isSelected = state.selectedDuration === d.beats;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `py-1.5 rounded-lg border text-[11px] font-mono transition ${
+          isSelected
+            ? 'bg-amber-500/20 border-amber-500 text-amber-300 font-bold'
+            : 'bg-zinc-800 border-zinc-700 text-zinc-300 hover:bg-zinc-700'
+        }`;
+        btn.textContent = d.label;
+        btn.title = `${d.beats} beat(s)`;
+        btn.addEventListener('click', () => {
+          state.selectedDuration = d.beats;
+          renderDurationButtons();
+          updateInspector();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function renderScoreLegend() {
+      const legend = document.getElementById('scoreLegend');
+      legend.innerHTML = '';
+      INSTRUMENTS.forEach(inst => {
+        const item = document.createElement('div');
+        item.className = 'flex items-center gap-1.5';
+        item.innerHTML = `
+          <span class="inline-block w-2.5 h-2.5 rounded-full" style="background:${inst.color}"></span>
+          <span class="text-zinc-800 font-medium">${inst.name}</span>
+        `;
+        legend.appendChild(item);
+      });
+    }
+
+    function updateInspector() {
+      const infoEl = document.getElementById('inspectorInfo');
+      const actionsEl = document.getElementById('inspectorActions');
+      const btnDelPattern = document.getElementById('btnInspDeletePattern');
+      const note = state.notes.find(n => n.id === state.selectedNoteId);
+
+      if (!note) {
+        const brushInst = getInstrumentById(state.selectedInstrument);
+        const detail = brushInst.id === 'voice'
+          ? `Text <strong class="text-pink-400">"${(state.voiceText || '').slice(0, 28)}"</strong>`
+          : `Pitch <strong class="text-amber-400">${formatPitchLabel(state.selectedPitch, state.selectedOctave, state.selectedAccidental)}</strong>`;
+        const rhythmInfo = state.rhythmIntervalBeats > 0
+          ? ` &bull; Repeat <strong class="text-emerald-400">${state.rhythmCount}&times; every ${state.rhythmIntervalBeats >= 4 ? (state.rhythmIntervalBeats / 4) + ' bar(s)' : state.rhythmIntervalBeats + ' beat(s)'}</strong>`
+          : '';
+        infoEl.innerHTML = `Selected Brush: <strong class="text-zinc-200">${brushInst.name}</strong> &bull; ${detail} &bull; Length <strong class="text-zinc-200">${state.selectedDuration} beat(s)</strong>${rhythmInfo}`;
+        actionsEl.classList.add('hidden');
+        if (btnDelPattern) btnDelPattern.classList.add('hidden');
+      } else {
+        const inst = getInstrumentById(note.instrument);
+        const noteDetail = note.instrument === 'voice'
+          ? `Text <strong class="text-pink-400">"${note.text || ''}"</strong>`
+          : `Pitch <strong class="text-amber-400">${formatPitchLabel(note.pitch, note.octave, note.accidental)}</strong>`;
+        const patternPeers = note.patternId ? state.notes.filter(n => n.patternId === note.patternId).length : 0;
+        const patternTag = patternPeers > 1 ? ` &bull; <span class="text-emerald-400">Rhythmic (${patternPeers}&times;)</span>` : '';
+        infoEl.innerHTML = `Selected Event: <span class="inline-block w-2.5 h-2.5 rounded-full mr-1" style="background:${inst.color}"></span><strong class="text-zinc-100">${inst.name}</strong> at Beat <strong>${note.startBeat + 1}</strong> &bull; ${noteDetail} &bull; Length <strong>${note.duration}b</strong>${patternTag}`;
+        actionsEl.classList.remove('hidden');
+        if (btnDelPattern) {
+          btnDelPattern.classList.toggle('hidden', patternPeers <= 1);
+        }
+      }
+    }
+
+    /**
+     * Renders the 4 staggered modernist score systems (16 bars total).
+     */
+    function renderScoreSystems() {
+      const container = document.getElementById('systemsContainer');
+      container.innerHTML = '';
+
+      document.getElementById('noteCountBadge').textContent = `${state.notes.length} event${state.notes.length === 1 ? '' : 's'}`;
+      document.getElementById('emptyHint').classList.toggle('hidden', state.notes.length > 0);
+
+      for (let sysIdx = 0; sysIdx < SYSTEMS; sysIdx++) {
+        const sysStartBeat = sysIdx * BEATS_PER_SYSTEM;
+        const sysEndBeat = sysStartBeat + BEATS_PER_SYSTEM;
+
+        const systemWrap = document.createElement('div');
+        systemWrap.className = 'relative';
+
+        // Bar number header row
+        const barHeader = document.createElement('div');
+        barHeader.className = 'grid grid-cols-4 text-[10px] font-mono text-zinc-500 mb-1 px-0.5';
+        for (let b = 0; b < 4; b++) {
+          const barNum = sysIdx * 4 + b + 1;
+          const barLabel = document.createElement('div');
+          barLabel.textContent = `BAR ${barNum}`;
+          barHeader.appendChild(barLabel);
+        }
+        systemWrap.appendChild(barHeader);
+
+        // Interactive Track Container (tall enough for 6 staggered instrument lanes)
+        const track = document.createElement('div');
+        track.className = 'relative h-36 bg-white/55 border border-zinc-300/90 rounded-xl cursor-crosshair overflow-hidden hover:bg-white/75 transition';
+
+        // Vertical beat & bar gridlines
+        for (let beat = 0; beat < BEATS_PER_SYSTEM; beat++) {
+          const line = document.createElement('div');
+          const isBarStart = beat % 4 === 0;
+          line.className = isBarStart
+            ? 'absolute top-0 bottom-0 w-px bg-zinc-400/80 pointer-events-none'
+            : 'absolute top-0 bottom-0 w-px bg-zinc-300/45 pointer-events-none';
+          line.style.left = `${(beat / BEATS_PER_SYSTEM) * 100}%`;
+          track.appendChild(line);
+        }
+
+        // Central unified axis reference line
+        const centerAxis = document.createElement('div');
+        centerAxis.className = 'absolute left-0 right-0 top-1/2 -translate-y-1/2 h-[1.5px] bg-zinc-900/60 pointer-events-none';
+        track.appendChild(centerAxis);
+
+        // Subtle Staggered Guide Hairlines for Each Instrument so tracks never cover each other
+        INSTRUMENTS.forEach(inst => {
+          const guide = document.createElement('div');
+          guide.className = 'absolute left-0 right-0 top-1/2 -translate-y-1/2 pointer-events-none';
+          guide.style.marginTop = `${inst.staggerY}px`;
+          guide.style.height = '1px';
+          guide.style.backgroundColor = inst.color;
+          guide.style.opacity = '0.26';
+          track.appendChild(guide);
+        });
+
+        // Playhead Cursor
+        const playhead = document.createElement('div');
+        playhead.className = 'playhead-cursor hidden absolute top-0 bottom-0 w-0.5 bg-rose-600 z-30 pointer-events-none shadow';
+        track.appendChild(playhead);
+
+        // Click on track to PICK & PLACE a note (or rhythmic repeat pattern)
+        track.addEventListener('click', (e) => {
+          if (e.target.closest('.score-note-item')) return;
+          const rect = track.getBoundingClientRect();
+          const relX = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+          const rawBeat = (relX / rect.width) * BEATS_PER_SYSTEM;
+          const snappedLocalBeat = Math.floor(rawBeat / GRID_STEP) * GRID_STEP;
+          const absoluteBeat = sysStartBeat + snappedLocalBeat;
+
+          const repeatInterval = state.rhythmIntervalBeats;
+          const repeatCount = repeatInterval > 0 ? Math.max(2, Math.min(16, state.rhythmCount)) : 1;
+          const patternId = repeatCount > 1 ? ('pat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)) : undefined;
+          let firstCreated = null;
+          let placedCount = 0;
+
+          for (let r = 0; r < repeatCount; r++) {
+            const targetBeat = absoluteBeat + r * repeatInterval;
+            if (targetBeat >= TOTAL_BEATS) break;
+            const newNote = {
+              id: 'n_' + Date.now() + '_' + r + '_' + Math.random().toString(36).slice(2, 6),
+              startBeat: targetBeat,
+              duration: state.selectedDuration,
+              instrument: state.selectedInstrument,
+              pitch: state.selectedPitch,
+              octave: state.selectedOctave,
+              accidental: state.selectedAccidental,
+              text: state.selectedInstrument === 'voice' ? (state.voiceText || 'Listen to the space between.') : undefined,
+              patternId
+            };
+            state.notes.push(newNote);
+            if (!firstCreated) firstCreated = newNote;
+            placedCount++;
+          }
+
+          if (firstCreated) {
+            state.selectedNoteId = firstCreated.id;
+            renderScoreSystems();
+            updateInspector();
+            auditionCurrentSelection(firstCreated);
+            if (placedCount > 1) {
+              const intervalLabel = repeatInterval >= 4
+                ? `every ${repeatInterval / 4} bar${repeatInterval / 4 > 1 ? 's' : ''}`
+                : `every ${repeatInterval} beat${repeatInterval > 1 ? 's' : ''}`;
+              showToast(`Placed ${placedCount} rhythmic events (${intervalLabel})`);
+            }
+          }
+        });
+
+        // Render notes belonging to this system
+        const sysNotes = state.notes.filter(n => n.startBeat >= sysStartBeat && n.startBeat < sysEndBeat);
+        sysNotes.forEach(note => {
+          const inst = getInstrumentById(note.instrument);
+          const localBeat = note.startBeat - sysStartBeat;
+          const leftPct = (localBeat / BEATS_PER_SYSTEM) * 100;
+          const visibleBeats = Math.min(note.duration, sysEndBeat - note.startBeat);
+          const widthPct = Math.max(1.8, (visibleBeats / BEATS_PER_SYSTEM) * 100);
+          const isSelected = note.id === state.selectedNoteId;
+
+          const noteEl = document.createElement('button');
+          noteEl.type = 'button';
+          noteEl.className = `score-note-item absolute top-1/2 -translate-y-1/2 h-4 rounded-full flex items-center px-1.5 text-[9px] font-mono font-bold text-white shadow-sm transition cursor-pointer overflow-hidden whitespace-nowrap ${
+            isSelected ? 'ring-2 ring-zinc-900 ring-offset-1 z-20 scale-[1.03]' : 'z-10 hover:brightness-110'
+          }`;
+          noteEl.style.left = `${leftPct}%`;
+          noteEl.style.width = `${widthPct}%`;
+          noteEl.style.marginTop = `${inst.staggerY}px`;
+          noteEl.style.backgroundColor = inst.color;
+
+          const labelText = note.instrument === 'voice'
+            ? `"${(note.text || 'Voice').slice(0, 12)}"`
+            : formatPitchLabel(note.pitch, note.octave, note.accidental);
+          noteEl.textContent = labelText;
+          noteEl.title = `${inst.name} • ${labelText} • ${note.duration} beat(s)`;
+
+          noteEl.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.selectedNoteId = note.id;
+            renderScoreSystems();
+            updateInspector();
+            auditionCurrentSelection(note);
+          });
+
+          track.appendChild(noteEl);
+        });
+
+        systemWrap.appendChild(track);
+        container.appendChild(systemWrap);
+      }
+    }
+
+    function syncFxSlidersFromState() {
+      const revPct = Math.round(state.fx.reverb * 100);
+      const distPct = Math.round(state.fx.distort * 100);
+      const flPct = Math.round(state.fx.flange * 100);
+      const fadePct = Math.round(state.fx.fadeOut * 100);
+
+      document.getElementById('fxReverb').value = revPct;
+      document.getElementById('valReverb').textContent = `${revPct}%`;
+      document.getElementById('fxDistort').value = distPct;
+      document.getElementById('valDistort').textContent = `${distPct}%`;
+      document.getElementById('fxFlange').value = flPct;
+      document.getElementById('valFlange').textContent = `${flPct}%`;
+      document.getElementById('fxFadeOut').value = fadePct;
+      document.getElementById('valFadeOut').textContent = `${fadePct}%`;
+
+      if (liveMasterChain) liveMasterChain.update(state.fx);
+    }
+
+    // --- 7. Event Wiring & Initialization ---
+    function bindControls() {
+      document.getElementById('btnPlay').addEventListener('click', () => startPlayback());
+      document.getElementById('btnStop').addEventListener('click', () => stopPlayback());
+
+      document.getElementById('tempoInput').addEventListener('change', (e) => {
+        const val = Math.max(30, Math.min(240, Number(e.target.value) || 92));
+        state.bpm = val;
+        e.target.value = val;
+      });
+
+      document.getElementById('scoreTitleInput').addEventListener('input', (e) => {
+        state.title = e.target.value;
+      });
+
+      document.getElementById('btnClear').addEventListener('click', () => {
+        stopPlayback();
+        state.notes = [];
+        state.selectedNoteId = null;
+        renderScoreSystems();
+        updateInspector();
+        showToast('Score cleared');
+      });
+
+      document.getElementById('pitchSelect').addEventListener('change', (e) => {
+        state.selectedPitch = e.target.value;
+        updateInspector();
+      });
+
+      document.getElementById('octaveSelect').addEventListener('change', (e) => {
+        state.selectedOctave = Number(e.target.value);
+        updateInspector();
+      });
+
+      document.getElementById('voiceTextInput').addEventListener('input', (e) => {
+        state.voiceText = e.target.value;
+        updateInspector();
+      });
+
+      // Rhythmic repeat controls
+      const rhythmSelect = document.getElementById('rhythmIntervalSelect');
+      const rhythmCountInput = document.getElementById('rhythmCountInput');
+      const rhythmBadge = document.getElementById('rhythmSummaryBadge');
+
+      function syncRhythmUi() {
+        const interval = state.rhythmIntervalBeats;
+        rhythmCountInput.disabled = interval === 0;
+        if (interval === 0) {
+          rhythmBadge.textContent = 'Single hit';
+          rhythmBadge.className = 'text-[10px] font-mono text-zinc-500';
+        } else {
+          const unit = interval >= 4
+            ? `${interval / 4} bar${interval / 4 > 1 ? 's' : ''}`
+            : `${interval} beat${interval > 1 ? 's' : ''}`;
+          rhythmBadge.textContent = `${state.rhythmCount}× / ${unit}`;
+          rhythmBadge.className = 'text-[10px] font-mono text-emerald-400';
+        }
+        updateInspector();
+      }
+
+      rhythmSelect.addEventListener('change', (e) => {
+        state.rhythmIntervalBeats = Number(e.target.value) || 0;
+        syncRhythmUi();
+      });
+
+      rhythmCountInput.addEventListener('change', (e) => {
+        const val = Math.max(2, Math.min(16, Number(e.target.value) || 4));
+        state.rhythmCount = val;
+        e.target.value = val;
+        syncRhythmUi();
+      });
+
+      // Accidental buttons
+      document.querySelectorAll('.acc-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedAccidental = Number(btn.dataset.acc);
+          document.querySelectorAll('.acc-btn').forEach(b => {
+            const active = Number(b.dataset.acc) === state.selectedAccidental;
+            b.className = active
+              ? 'acc-btn py-2 rounded-lg bg-amber-500/20 border-amber-500 text-amber-300 border text-sm font-mono transition'
+              : 'acc-btn py-2 rounded-lg bg-zinc-800 border border-zinc-700 text-sm font-mono hover:bg-zinc-700 transition';
+          });
+          updateInspector();
+        });
+      });
+
+      // Studio Effects Sliders
+      document.getElementById('fxReverb').addEventListener('input', (e) => {
+        state.fx.reverb = Number(e.target.value) / 100;
+        document.getElementById('valReverb').textContent = `${e.target.value}%`;
+        if (liveMasterChain) liveMasterChain.update(state.fx);
+      });
+
+      document.getElementById('fxDistort').addEventListener('input', (e) => {
+        state.fx.distort = Number(e.target.value) / 100;
+        document.getElementById('valDistort').textContent = `${e.target.value}%`;
+        if (liveMasterChain) liveMasterChain.update(state.fx);
+      });
+
+      document.getElementById('fxFlange').addEventListener('input', (e) => {
+        state.fx.flange = Number(e.target.value) / 100;
+        document.getElementById('valFlange').textContent = `${e.target.value}%`;
+        if (liveMasterChain) liveMasterChain.update(state.fx);
+      });
+
+      document.getElementById('fxFadeOut').addEventListener('input', (e) => {
+        state.fx.fadeOut = Number(e.target.value) / 100;
+        document.getElementById('valFadeOut').textContent = `${e.target.value}%`;
+      });
+
+      document.getElementById('btnAudition').addEventListener('click', () => {
+        auditionCurrentSelection();
+      });
+
+      // Inspector Actions
+      document.getElementById('btnInspAudition').addEventListener('click', () => {
+        const note = state.notes.find(n => n.id === state.selectedNoteId);
+        if (note) auditionCurrentSelection(note);
+      });
+
+      document.getElementById('btnInspDelete').addEventListener('click', () => {
+        if (!state.selectedNoteId) return;
+        state.notes = state.notes.filter(n => n.id !== state.selectedNoteId);
+        state.selectedNoteId = null;
+        renderScoreSystems();
+        updateInspector();
+        showToast('Note deleted');
+      });
+
+      document.getElementById('btnInspDeletePattern').addEventListener('click', () => {
+        if (!state.selectedNoteId) return;
+        const target = state.notes.find(n => n.id === state.selectedNoteId);
+        if (!target || !target.patternId) return;
+        const patId = target.patternId;
+        state.notes = state.notes.filter(n => n.patternId !== patId);
+        state.selectedNoteId = null;
+        renderScoreSystems();
+        updateInspector();
+        showToast('Rhythmic pattern deleted');
+      });
+
+      // Export / Import JSON & Export WAV
+      document.getElementById('btnSaveJson').addEventListener('click', () => exportScoreToJson());
+      document.getElementById('fileLoadJson').addEventListener('change', (e) => {
+        importScoreFromJson(e.target.files[0]);
+        e.target.value = '';
+      });
+      document.getElementById('btnExportWav').addEventListener('click', () => exportScoreToWav());
+    }
+
+    // Boot application
+    renderInstrumentPalette();
+    renderDurationButtons();
+    renderScoreLegend();
+    renderScoreSystems();
+    updateInspector();
+    bindControls();
+  </script>
+</body>
+</html>

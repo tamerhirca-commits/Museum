@@ -1,0 +1,3016 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hanga Studio — Ukiyo-e Woodblock Print Studio</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Fonts: Inter for crisp UI + Noto Serif JP for authentic Japanese printmaking elegance -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Serif+JP:wght@500;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['"Noto Serif JP"', 'Georgia', 'serif'],
+          },
+          colors: {
+            washi: '#f6f1e7',
+            washiDeep: '#ede5d5',
+            sumi: '#1f1c18',
+            vermilion: '#c83e2b',
+            indigoInk: '#264653',
+            cherryWood: '#c48f5a',
+            cedarBorder: '#d7cbb5',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Subtle washi paper ambient texture */
+    body {
+      background-color: #f4eee2;
+      background-image:
+        radial-gradient(rgba(130, 102, 68, 0.06) 1px, transparent 0),
+        radial-gradient(rgba(130, 102, 68, 0.04) 1px, transparent 0);
+      background-size: 24px 24px;
+      background-position: 0 0, 12px 12px;
+      color: #1f1c18;
+    }
+
+    /* Prevent scroll/pinch hijack while carving or sharpening on touch/stylus */
+    .touch-canvas {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Custom scrollbar for plate & edition lists */
+    .studio-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .studio-scroll::-webkit-scrollbar-track {
+      background: #efe8da;
+      border-radius: 999px;
+    }
+    .studio-scroll::-webkit-scrollbar-thumb {
+      background: #c7b9a1;
+      border-radius: 999px;
+    }
+    .studio-scroll::-webkit-scrollbar-thumb:hover {
+      background: #a8967c;
+    }
+
+    /* Hanko red seal styling */
+    .hanko-stamp {
+      font-family: 'Noto Serif JP', serif;
+      box-shadow: inset 0 0 0 1.5px currentColor;
+    }
+
+    /* Woodblock workbench bevel frame */
+    .woodblock-frame {
+      background: linear-gradient(145deg, #8b5a2b 0%, #68401c 100%);
+      box-shadow:
+        0 14px 28px -10px rgba(45, 26, 10, 0.45),
+        inset 0 1px 1px rgba(255, 224, 186, 0.35),
+        inset 0 -3px 6px rgba(35, 18, 5, 0.55);
+    }
+
+    /* Subtle pulse for low sharpness warning */
+    @keyframes dullPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(200, 62, 43, 0.35); }
+      50% { box-shadow: 0 0 0 6px rgba(200, 62, 43, 0); }
+    }
+    .dull-alert {
+      animation: dullPulse 1.6s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased overflow-x-hidden">
+
+  <!-- ======================================================================= -->
+  <!-- TOP STUDIO HEADER                                                       -->
+  <!-- ======================================================================= -->
+  <header class="sticky top-0 z-30 bg-[#f6f1e7]/95 backdrop-blur-md border-b border-[#dfd4c0] shadow-xs">
+    <div class="max-w-[1520px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+
+      <!-- Brand & Hanko Emblem -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-lg bg-vermilion text-washi flex items-center justify-center font-serif font-bold text-sm leading-tight tracking-tighter shadow-sm select-none hanko-stamp" title="Hanga — Woodblock Print">
+          版画
+        </div>
+        <div>
+          <h1 class="font-serif font-bold text-base sm:text-lg text-sumi leading-none tracking-tight">
+            Hanga Studio
+          </h1>
+          <p class="text-[11px] text-[#6d6253] mt-0.5 hidden sm:block">
+            Ukiyo-e Woodblock Carving &amp; Washi Press
+          </p>
+        </div>
+      </div>
+
+      <!-- Global Studio Controls -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+
+        <!-- Toggle OK Registration Silhouettes -->
+        <button id="btnToggleSilhouettes"
+          class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigoInk text-washi hover:bg-[#1e3843] transition flex items-center gap-1.5 shadow-xs"
+          title="Toggle faint registration silhouettes of OK plates on other plates">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+          </svg>
+          <span>OK Ghosts: <strong id="silhouetteStatusText">ON</strong></span>
+        </button>
+
+        <!-- Toggle Horishi Master Carving Physics -->
+        <button id="btnToggleHardship"
+          class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#7c4d25] text-washi hover:bg-[#663e1c] transition flex items-center gap-1.5 shadow-xs"
+          title="Toggle Horishi Master physics: cherry-wood grain drag, hard knots, multi-pass resistance, steel edge wear, and cross-grain splintering">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z" />
+          </svg>
+          <span class="hidden md:inline">Horishi Physics:</span>
+          <strong id="hardshipStatusText">ON</strong>
+        </button>
+
+        <!-- Toggle Procedural Tactile Sound -->
+        <button id="btnToggleSound"
+          class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#efe8da] hover:bg-[#e5dbc8] text-sumi border border-[#d7cbb5] transition flex items-center gap-1"
+          title="Toggle procedural wood-carving, whetstone, hanko, and baren sound effects">
+          <svg id="iconSoundOn" class="w-3.5 h-3.5 text-indigoInk" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+          </svg>
+          <svg id="iconSoundOff" class="hidden w-3.5 h-3.5 text-[#8c7f6f]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+          </svg>
+          <span class="hidden lg:inline" id="soundStatusText">Sound</span>
+        </button>
+
+        <!-- Sample Motif -->
+        <button id="btnLoadSample"
+          class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#efe8da] hover:bg-[#e4dac6] text-sumi border border-[#d7cbb5] transition"
+          title="Load a pre-carved 4-plate Red Fuji & Wave ukiyo-e sample set">
+          Sample Motif
+        </button>
+
+        <!-- Save / Load JSON -->
+        <div class="flex items-center gap-1">
+          <button id="btnSaveJson"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#efe8da] hover:bg-[#e4dac6] text-sumi border border-[#d7cbb5] transition flex items-center gap-1"
+            title="Save all carved plates as a JSON file">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Save JSON</span>
+          </button>
+          <button id="btnLoadJson"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#efe8da] hover:bg-[#e4dac6] text-sumi border border-[#d7cbb5] transition flex items-center gap-1"
+            title="Retrieve saved woodblock plates from a JSON file">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span>Load JSON</span>
+          </button>
+          <input id="jsonFileInput" type="file" accept=".json,application/json" class="hidden" />
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ======================================================================= -->
+  <!-- MAIN WORKSPACE GRID                                                     -->
+  <!-- ======================================================================= -->
+  <main class="flex-1 max-w-[1520px] w-full mx-auto px-3 sm:px-5 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+    <!-- ===================================================================== -->
+    <!-- LEFT COLUMN: WOOD PLATES MANAGER (UP TO 6 COLOR PLATES)               -->
+    <!-- ===================================================================== -->
+    <aside class="lg:col-span-3 bg-[#fbf8f1] border border-[#dfd4c0] rounded-2xl p-3.5 shadow-sm flex flex-col gap-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="font-serif font-bold text-sm text-sumi">Wood Plates</h2>
+          <p class="text-[11px] text-[#6e6456]">1 color per plate &bull; <span id="plateCountLabel">1 / 6</span></p>
+        </div>
+        <button id="btnAddPlate"
+          class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sumi text-washi hover:bg-[#342f29] disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1 shadow-xs">
+          <span>+ Plate</span>
+        </button>
+      </div>
+
+      <!-- Traditional Ukiyo-e Pigment Quick Swatches for Active Plate -->
+      <div class="rounded-xl bg-[#f3ede2] border border-[#e3d8c4] p-2.5">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-semibold text-[#5a5043]">Active Plate Pigment</span>
+          <label class="flex items-center gap-1.5 text-[11px] text-[#5a5043] cursor-pointer">
+            <span>Custom</span>
+            <input id="activeColorPicker" type="color" value="#1e1c1a" class="w-5 h-5 rounded cursor-pointer border border-[#cbbba2] bg-transparent p-0" />
+          </label>
+        </div>
+        <div id="pigmentSwatches" class="grid grid-cols-8 gap-1.5"></div>
+      </div>
+
+      <!-- Plates List Container -->
+      <div id="platesList" class="flex flex-col gap-2 max-h-[420px] lg:max-h-[540px] overflow-y-auto studio-scroll pr-0.5"></div>
+
+      <!-- Craft Tip Box -->
+      <div class="rounded-xl bg-[#f3ede2]/80 border border-[#e5dac6] p-2.5 text-[11px] text-[#5e5346] leading-relaxed">
+        <strong class="text-sumi">Horishi Craft Note:</strong>
+        Carved recesses stay pale and carry <em>no ink</em>; raised cherry wood transfers pigment onto washi. Stamp <span class="text-vermilion font-bold">OK</span> on a finished plate to project its alignment ghost onto other blocks.
+      </div>
+    </aside>
+
+    <!-- ===================================================================== -->
+    <!-- CENTER COLUMN: CARVING WORKBENCH & WASHI PRESS STAGE                  -->
+    <!-- ===================================================================== -->
+    <section class="lg:col-span-6 flex flex-col gap-3">
+
+      <!-- Mode Switcher Tabs + Quick Apply Button -->
+      <div class="bg-[#fbf8f1] border border-[#dfd4c0] rounded-2xl p-2 shadow-sm flex flex-wrap items-center justify-between gap-2">
+        <div class="inline-flex rounded-xl bg-[#efe8da] p-1 border border-[#dfd4c0]">
+          <button id="tabCarve"
+            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-sumi text-washi shadow-xs">
+            1. Engrave Plates
+          </button>
+          <button id="tabPress"
+            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-[#5c5245] hover:text-sumi">
+            2. Washi Press
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span id="activePlateBanner" class="text-xs font-medium text-[#5c5245] hidden sm:inline truncate max-w-[180px]">
+            Plate 1 — Sumi Black
+          </span>
+          <button id="btnQuickApply"
+            class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-vermilion text-washi hover:bg-[#b03423] transition shadow-sm flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2z" />
+            </svg>
+            <span>Apply &amp; Print</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- PANEL A: CARVING WORKBENCH                                          -->
+      <!-- =================================================================== -->
+      <div id="carveStagePanel" class="bg-[#fbf8f1] border border-[#dfd4c0] rounded-2xl p-3 sm:p-4 shadow-sm flex flex-col gap-3">
+
+        <!-- Carving Tools & Blade Controls -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <!-- Carve vs Umeki Patch -->
+          <div class="inline-flex rounded-xl bg-[#efe8da] p-1 border border-[#dfd4c0]">
+            <button id="btnToolCarve"
+              class="px-2.5 py-1.5 rounded-lg font-semibold bg-sumi text-washi transition"
+              title="Carve away wood to create ink-free recesses">
+              Carve (Recess)
+            </button>
+            <button id="btnToolRestore"
+              class="px-2.5 py-1.5 rounded-lg font-semibold text-[#5c5245] hover:text-sumi transition"
+              title="Umeki wood-inlay patch: raise wood surface so it carries ink">
+              Umeki (Raise)
+            </button>
+          </div>
+
+          <!-- Japanese Chisel Blades -->
+          <div class="inline-flex rounded-xl bg-[#efe8da] p-1 border border-[#dfd4c0] gap-0.5">
+            <button data-blade="round" class="blade-btn px-2.5 py-1.5 rounded-lg font-medium bg-[#d8cbb4] text-sumi transition" title="Maru-to: Round U-gouge for clearing fields">
+              Maru-to
+            </button>
+            <button data-blade="flat" class="blade-btn px-2.5 py-1.5 rounded-lg font-medium text-[#5c5245] hover:text-sumi transition" title="Hira-to: Flat bevel chisel aligned to your stroke">
+              Hira-to
+            </button>
+            <button data-blade="knife" class="blade-btn px-2.5 py-1.5 rounded-lg font-medium text-[#5c5245] hover:text-sumi transition" title="Hangi-to: Fine carving knife for crisp outlines & slicing hard grain">
+              Hangi-to
+            </button>
+          </div>
+
+          <!-- View Mode (Raw Cherry Wood vs Inked Roller Preview) -->
+          <div class="inline-flex rounded-xl bg-[#efe8da] p-1 border border-[#dfd4c0]">
+            <button id="btnViewWood" class="px-2.5 py-1.5 rounded-lg font-semibold bg-[#8c5a2b] text-washi transition">
+              Cherry Wood
+            </button>
+            <button id="btnViewInked" class="px-2.5 py-1.5 rounded-lg font-semibold text-[#5c5245] hover:text-sumi transition">
+              Inked Plate
+            </button>
+          </div>
+        </div>
+
+        <!-- Blade Size + Plate Quick Actions -->
+        <div class="flex flex-wrap items-center justify-between gap-2.5 text-xs pt-0.5">
+          <div class="flex items-center gap-2 flex-1 min-w-[180px]">
+            <span class="font-medium text-[#5c5245] whitespace-nowrap">Blade Width:</span>
+            <input id="toolSizeRange" type="range" min="4" max="54" value="18" class="w-full max-w-[160px] accent-[#7c4d25] cursor-pointer" />
+            <span id="toolSizeVal" class="font-mono font-semibold text-sumi w-9">18px</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btnUndoCarve"
+              class="px-2.5 py-1.5 rounded-lg bg-[#efe8da] hover:bg-[#e4dac6] border border-[#d7cbb5] font-medium transition disabled:opacity-40"
+              title="Undo last carving stroke (Ctrl+Z)">
+              Undo
+            </button>
+            <button id="btnFillSolid"
+              class="px-2.5 py-1.5 rounded-lg bg-[#efe8da] hover:bg-[#e4dac6] border border-[#d7cbb5] font-medium transition"
+              title="Reset entire plate to uncut raised cherry wood">
+              Solid Wood
+            </button>
+            <button id="btnCarveAll"
+              class="px-2.5 py-1.5 rounded-lg bg-[#efe8da] hover:bg-[#e4dac6] border border-[#d7cbb5] font-medium transition"
+              title="Clear entire plate recessed (blank)">
+              Carve All
+            </button>
+            <button id="btnInvertPlate"
+              class="px-2.5 py-1.5 rounded-lg bg-[#efe8da] hover:bg-[#e4dac6] border border-[#d7cbb5] font-medium transition"
+              title="Swap protrusions and recesses">
+              Invert
+            </button>
+          </div>
+        </div>
+
+        <!-- HORISHI MASTER TELEMETRY & TOISHI WHETSTONE STRIP -->
+        <div id="artisanTelemetryBar" class="rounded-xl bg-[#f3ede2] border border-[#e0d4be] px-3 py-2 flex flex-wrap items-center justify-between gap-2.5 text-[11px]">
+          <!-- Steel Sharpness + Interactive Whetstone Button -->
+          <div class="flex items-center gap-2">
+            <span class="font-semibold text-sumi">Steel Edge:</span>
+            <div class="w-20 sm:w-24 h-2.5 rounded-full bg-[#dfd4c0] overflow-hidden border border-[#c7b79d]">
+              <div id="sharpnessBar" class="h-full bg-indigoInk transition-all duration-150" style="width: 100%"></div>
+            </div>
+            <span id="sharpnessPct" class="font-mono font-bold text-sumi w-8">100%</span>
+            <button id="btnOpenToishi"
+              class="px-2.5 py-1 rounded-lg bg-[#e6dcc8] hover:bg-[#d8cbb2] border border-[#bba98b] text-sumi font-semibold transition flex items-center gap-1.5 shadow-2xs"
+              title="Open the wet Japanese Toishi waterstone to sharpen your steel chisel">
+              <span class="w-2.5 h-2 rounded-xs bg-[#68777a] border border-[#465255] inline-block"></span>
+              <span>Toishi Whetstone</span>
+            </button>
+          </div>
+
+          <!-- Wood Grain Resistance & Chip-out Telemetry -->
+          <div class="flex items-center gap-2">
+            <span class="text-[#665b4d] font-medium">Grain Drag:</span>
+            <div class="w-16 h-2.5 rounded-full bg-[#dfd4c0] overflow-hidden border border-[#c7b79d]">
+              <div id="grainDragBar" class="h-full bg-vermilion transition-all duration-75" style="width: 8%"></div>
+            </div>
+            <span id="artisanStatusHint" class="text-[#5c5245] italic font-medium min-w-[130px] text-right">
+              With-grain glide
+            </span>
+          </div>
+        </div>
+
+        <!-- CHERRY WOODBLOCK CANVAS STAGE (3-LAYER STACK FOR 60FPS TACTILE CARVING) -->
+        <div class="woodblock-frame rounded-2xl p-2.5 sm:p-3.5 relative">
+          <!-- Carved Kento Registration Marks on Wooden Frame -->
+          <div class="flex items-center justify-between text-[10px] text-[#e9cfa8]/80 font-mono mb-1.5 px-1 select-none">
+            <span>YAMAZAKURA BLOCK &bull; 720&times;520</span>
+            <span id="kentoCoordHint">Kento (見当) Registered &bull; Slow strokes resist splintering</span>
+          </div>
+
+          <div class="relative w-full aspect-[720/520] rounded-lg overflow-hidden bg-[#c48f5a] shadow-inner ring-1 ring-black/25">
+            <!-- Layer 1: Physical Woodblock Surface & Carved 3D Relief -->
+            <canvas id="carvingCanvas" width="720" height="520"
+              class="absolute inset-0 w-full h-full block touch-canvas cursor-none"></canvas>
+
+            <!-- Layer 2: Faint Silhouettes of Other Plates Marked OK -->
+            <canvas id="ghostCanvas" width="720" height="520"
+              class="absolute inset-0 w-full h-full block pointer-events-none"></canvas>
+
+            <!-- Layer 3: 60FPS Chisel Blade, Tension Tether & Curled Wood Shavings -->
+            <canvas id="cursorCanvas" width="720" height="520"
+              class="absolute inset-0 w-full h-full block pointer-events-none"></canvas>
+          </div>
+
+          <!-- Subtle Legend Beneath Block -->
+          <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#ecd7b7]/90 px-1">
+            <div class="flex items-center gap-3">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-xs bg-[#c58e58] border border-[#f2d7b4]/50"></span>
+                Raised (Holds Ink)
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-xs bg-[#ece2d0] border border-[#8e6f4a]"></span>
+                Recess (No Ink)
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#6e3e1c] border border-[#d6aa79]"></span>
+                Wood Knot (Hard)
+              </span>
+            </div>
+            <span id="chipOutCounter" class="font-mono text-[10px] text-[#f4d4b0]">Splinters (Kake): 0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- PANEL B: WASHI PRESS & SEQUENTIAL COLOR TRANSFER                    -->
+      <!-- =================================================================== -->
+      <div id="pressStagePanel" class="hidden bg-[#fbf8f1] border border-[#dfd4c0] rounded-2xl p-3 sm:p-4 shadow-sm flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-serif font-bold text-base text-sumi">Washi Printing Press (Surishi)</h2>
+            <p id="pressStatusText" class="text-xs text-[#665b4d]">
+              Transfers each wood plate sequentially onto handmade kozo washi paper.
+            </p>
+          </div>
+          <span id="pressProgressBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#efe8da] border border-[#d7cbb5] text-sumi">
+            Ready
+          </span>
+        </div>
+
+        <!-- Press Options Bar -->
+        <div class="rounded-xl bg-[#f3ede2] border border-[#e0d4be] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <label class="flex items-center gap-2 cursor-pointer text-[#51483d]">
+            <input id="chkHandRegister" type="checkbox" checked class="rounded accent-[#c83e2b]" />
+            <span>Authentic hand-press <em>kento</em> texture (&plusmn;1px organic shift)</span>
+          </label>
+          <span class="text-[11px] text-vermilion font-medium">
+            Prints are permanent once pulled (cannot be undone)
+          </span>
+        </div>
+
+        <!-- Washi Paper Bed -->
+        <div class="relative rounded-2xl bg-[#dfd5c3] p-3 sm:p-4 shadow-inner border border-[#cbbda5]">
+          <div class="relative w-full aspect-[720/520] rounded-md overflow-hidden shadow-md bg-[#f7f2e7]">
+            <canvas id="washiCanvas" width="720" height="520" class="w-full h-full block"></canvas>
+
+            <!-- Animated Bamboo Baren Disc (Visible during sequential ink rubbing) -->
+            <div id="barenDisc" class="hidden pointer-events-none absolute w-24 h-24 -ml-12 -mt-12 rounded-full transition-opacity duration-200"
+              style="left: 50%; top: 50%; background: radial-gradient(circle at 35% 35%, #d6b278 0%, #a57a42 58%, #6d4b21 100%); box-shadow: 0 12px 24px rgba(30,20,10,0.45), inset 0 2px 4px rgba(255,240,210,0.5);">
+              <!-- Twisted bamboo handle strap -->
+              <div class="absolute inset-x-3 top-1/2 -translate-y-1/2 h-4 rounded-full bg-[#7c5526] border border-[#d9b884]/60 shadow-inner"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Press Action Buttons -->
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <button id="btnApplyPrint"
+            class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-bold bg-vermilion text-washi hover:bg-[#b03423] disabled:opacity-45 disabled:cursor-not-allowed transition shadow-sm flex items-center justify-center gap-2">
+            <span>Apply Plates &amp; Pull Print</span>
+          </button>
+
+          <div class="flex items-center gap-2">
+            <button id="btnDownloadLatestJpg" disabled
+              class="px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-indigoInk text-washi hover:bg-[#1e3843] disabled:opacity-40 disabled:cursor-not-allowed transition shadow-xs">
+              Save Latest as JPG
+            </button>
+            <button id="btnBackToCarve"
+              class="px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-[#efe8da] hover:bg-[#e4dac6] text-sumi border border-[#d7cbb5] transition">
+              Rework Plates
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- RIGHT COLUMN: PERMANENT PRINT EDITIONS GALLERY (UP TO 10 PRINTS)      -->
+    <!-- ===================================================================== -->
+    <aside class="lg:col-span-3 bg-[#fbf8f1] border border-[#dfd4c0] rounded-2xl p-3.5 shadow-sm flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="font-serif font-bold text-sm text-sumi">Print Editions</h2>
+          <p class="text-[11px] text-[#6e6456]">Permanent archive &bull; <span id="printCountLabel">0 / 10</span></p>
+        </div>
+        <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#efe8da] border border-[#dfd4c0] text-[#6a5f50] font-medium">
+          JPG Export
+        </span>
+      </div>
+
+      <!-- Empty State -->
+      <div id="printsEmptyState" class="rounded-xl border border-dashed border-[#d4c6ae] bg-[#f4eee2]/60 p-5 text-center">
+        <div class="w-10 h-10 mx-auto mb-2 rounded-full bg-[#eae0cd] flex items-center justify-center text-[#847562] font-serif text-lg">
+          摺
+        </div>
+        <p class="text-xs font-medium text-[#5c5245]">No prints pulled yet</p>
+        <p class="text-[11px] text-[#7c7060] mt-1">
+          Engrave your plates and hit <strong>Apply &amp; Print</strong> to pull your first permanent washi edition.
+        </p>
+      </div>
+
+      <!-- Editions Grid / List -->
+      <div id="printsList" class="grid grid-cols-2 lg:grid-cols-1 gap-2.5 max-h-[560px] overflow-y-auto studio-scroll pr-0.5"></div>
+    </aside>
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- INTERACTIVE TOISHI WATERSTONE SHARPENING MODAL                          -->
+  <!-- ======================================================================= -->
+  <div id="toishiModal" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-[#fbf8f1] border border-[#d7cbb5] rounded-2xl max-w-md w-full p-4 shadow-2xl flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-serif font-bold text-base text-sumi">Toishi Waterstone (砥石)</h3>
+          <p class="text-xs text-[#695e50]">Rub your chisel back &amp; forth across the wet stone to hone the steel bevel.</p>
+        </div>
+        <button id="btnCloseToishi" class="p-1.5 rounded-lg hover:bg-[#ede5d5] text-[#665b4d] transition" aria-label="Close">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Sharpness Progress inside Modal -->
+      <div class="flex items-center gap-2.5 text-xs">
+        <span class="font-semibold text-sumi">Edge Keenness:</span>
+        <div class="flex-1 h-3 rounded-full bg-[#e3d8c4] overflow-hidden border border-[#c7b79d]">
+          <div id="modalSharpnessBar" class="h-full bg-indigoInk transition-all duration-75" style="width: 100%"></div>
+        </div>
+        <span id="modalSharpnessPct" class="font-mono font-bold text-sumi w-10 text-right">100%</span>
+      </div>
+
+      <!-- Interactive Wet Stone Rubbing Surface -->
+      <div class="rounded-xl p-2 bg-[#4a443c] shadow-inner">
+        <canvas id="toishiCanvas" width="380" height="190"
+          class="w-full h-[180px] rounded-lg block touch-canvas cursor-grab active:cursor-grabbing"></canvas>
+      </div>
+
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[11px] text-[#6c6152] italic">Swipe repeatedly to build honing slurry</span>
+        <button id="btnInstantHone"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigoInk text-washi hover:bg-[#1e3843] transition">
+          Quick Hone (100%)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- PRINT EDITION LIGHTBOX MODAL                                            -->
+  <!-- ======================================================================= -->
+  <div id="printModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-[#fbf8f1] border border-[#d7cbb5] rounded-2xl max-w-3xl w-full p-4 shadow-2xl flex flex-col gap-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 id="modalPrintTitle" class="font-serif font-bold text-base text-sumi">Edition #1</h3>
+          <p id="modalPrintMeta" class="text-xs text-[#695e50]">Pulled on washi</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnModalDownloadJpg"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigoInk text-washi hover:bg-[#1e3843] transition">
+            Download JPG
+          </button>
+          <button id="btnClosePrintModal" class="p-1.5 rounded-lg hover:bg-[#ede5d5] text-[#665b4d] transition" aria-label="Close">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="rounded-xl overflow-hidden bg-[#e5dbc8] p-2 border border-[#d2c3aa]">
+        <img id="modalPrintImg" alt="Finished Ukiyo-e Print" class="w-full h-auto max-h-[70vh] object-contain mx-auto rounded shadow-sm" />
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- CUSTOM TOAST NOTIFICATION STACK (NO alert()/confirm() EVER USED)        -->
+  <!-- ======================================================================= -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- ======================================================================= -->
+  <!-- STUDIO APPLICATION SCRIPT                                               -->
+  <!-- ======================================================================= -->
+  <script>
+    (() => {
+      'use strict';
+
+      /* =========================================================================
+       * CONSTANTS & TRADITIONAL UKIYO-E PIGMENT PALETTE
+       * ========================================================================= */
+      const CANVAS_W = 720;
+      const CANVAS_H = 520;
+      const PIXEL_COUNT = CANVAS_W * CANVAS_H;
+      const MAX_PLATES = 6;
+      const MAX_PRINTS = 10;
+      const MAX_UNDO_STEPS = 18;
+      // Height threshold: >= 128 is raised printing wood (transfers ink); < 128 is recessed (no ink)
+      const INK_THRESHOLD = 128;
+
+      const UKIYOE_PIGMENTS = [
+        { name: 'Sumi Black',      hex: '#1d1b19' },
+        { name: 'Prussian Indigo', hex: '#234457' },
+        { name: 'Vermilion Shu',   hex: '#c83e2b' },
+        { name: 'Ochre Yellow',    hex: '#d49b35' },
+        { name: 'Pine Green',      hex: '#426b4e' },
+        { name: 'Beni Crimson',    hex: '#a93446' },
+        { name: 'Asagi Sky',       hex: '#5c8fa3' },
+        { name: 'Wisteria Violet', hex: '#6c587c' },
+      ];
+
+      /* =========================================================================
+       * APPLICATION STATE
+       * ========================================================================= */
+      const state = {
+        plates: [],                // Up to 6 woodblock plates
+        activePlateId: null,       // Selected plate ID
+        showOkSilhouettes: true,   // Show faint ghosts of OK plates on other plates
+        hardshipMode: true,        // Horishi tactile physics: grain drag, knots, multi-pass, blade wear, kake splinters
+        soundEnabled: true,        // Procedural Web Audio carving/toishi/baren sound
+        sharpness: 100,            // 5..100% steel chisel sharpness
+        grainDrag: 0,              // 0..1 instantaneous wood grain drag
+        splinterCount: 0,          // Total cross-grain chip-out incidents (kake)
+        viewMode: 'wood',          // 'wood' | 'inked'
+        activeTab: 'carve',        // 'carve' | 'press'
+        tool: 'carve',             // 'carve' (recess) | 'restore' (umeki raise)
+        blade: 'round',            // 'round' | 'flat' | 'knife'
+        toolSize: 18,              // Blade width in canvas pixels
+        isDrawing: false,
+        activePointerId: null,
+        lastPt: null,              // Physical chisel tip position (lags behind pointer under drag)
+        pointerPt: null,           // Raw cursor position
+        pointerPressure: 0.65,     // Stylus pressure (0.2..1.0) or mouse default
+        strokeAngle: -Math.PI / 4, // Current chisel travel angle
+        shavings: [],              // Flying curled wood shavings (kezurikuzu)
+        splinterFlashes: [],       // Brief visual spark when wood fibers snap
+        isPrinting: false,
+        lastPrintDataUrl: null,
+        prints: [],                // Up to 10 permanent prints
+        editionCounter: 1,
+        modalPrintId: null,
+        nextPlateUid: 1,
+      };
+
+      /* =========================================================================
+       * DOM REFERENCES
+       * ========================================================================= */
+      const el = {
+        btnToggleSilhouettes: document.getElementById('btnToggleSilhouettes'),
+        silhouetteStatusText: document.getElementById('silhouetteStatusText'),
+        btnToggleHardship: document.getElementById('btnToggleHardship'),
+        hardshipStatusText: document.getElementById('hardshipStatusText'),
+        btnToggleSound: document.getElementById('btnToggleSound'),
+        iconSoundOn: document.getElementById('iconSoundOn'),
+        iconSoundOff: document.getElementById('iconSoundOff'),
+        btnLoadSample: document.getElementById('btnLoadSample'),
+        btnSaveJson: document.getElementById('btnSaveJson'),
+        btnLoadJson: document.getElementById('btnLoadJson'),
+        jsonFileInput: document.getElementById('jsonFileInput'),
+
+        plateCountLabel: document.getElementById('plateCountLabel'),
+        btnAddPlate: document.getElementById('btnAddPlate'),
+        activeColorPicker: document.getElementById('activeColorPicker'),
+        pigmentSwatches: document.getElementById('pigmentSwatches'),
+        platesList: document.getElementById('platesList'),
+
+        tabCarve: document.getElementById('tabCarve'),
+        tabPress: document.getElementById('tabPress'),
+        activePlateBanner: document.getElementById('activePlateBanner'),
+        btnQuickApply: document.getElementById('btnQuickApply'),
+
+        carveStagePanel: document.getElementById('carveStagePanel'),
+        pressStagePanel: document.getElementById('pressStagePanel'),
+
+        btnToolCarve: document.getElementById('btnToolCarve'),
+        btnToolRestore: document.getElementById('btnToolRestore'),
+        bladeBtns: Array.from(document.querySelectorAll('.blade-btn')),
+        btnViewWood: document.getElementById('btnViewWood'),
+        btnViewInked: document.getElementById('btnViewInked'),
+        toolSizeRange: document.getElementById('toolSizeRange'),
+        toolSizeVal: document.getElementById('toolSizeVal'),
+        btnUndoCarve: document.getElementById('btnUndoCarve'),
+        btnFillSolid: document.getElementById('btnFillSolid'),
+        btnCarveAll: document.getElementById('btnCarveAll'),
+        btnInvertPlate: document.getElementById('btnInvertPlate'),
+
+        sharpnessBar: document.getElementById('sharpnessBar'),
+        sharpnessPct: document.getElementById('sharpnessPct'),
+        btnOpenToishi: document.getElementById('btnOpenToishi'),
+        grainDragBar: document.getElementById('grainDragBar'),
+        artisanStatusHint: document.getElementById('artisanStatusHint'),
+        chipOutCounter: document.getElementById('chipOutCounter'),
+
+        carvingCanvas: document.getElementById('carvingCanvas'),
+        ghostCanvas: document.getElementById('ghostCanvas'),
+        cursorCanvas: document.getElementById('cursorCanvas'),
+
+        chkHandRegister: document.getElementById('chkHandRegister'),
+        pressStatusText: document.getElementById('pressStatusText'),
+        pressProgressBadge: document.getElementById('pressProgressBadge'),
+        washiCanvas: document.getElementById('washiCanvas'),
+        barenDisc: document.getElementById('barenDisc'),
+        btnApplyPrint: document.getElementById('btnApplyPrint'),
+        btnDownloadLatestJpg: document.getElementById('btnDownloadLatestJpg'),
+        btnBackToCarve: document.getElementById('btnBackToCarve'),
+
+        printCountLabel: document.getElementById('printCountLabel'),
+        printsEmptyState: document.getElementById('printsEmptyState'),
+        printsList: document.getElementById('printsList'),
+
+        toishiModal: document.getElementById('toishiModal'),
+        btnCloseToishi: document.getElementById('btnCloseToishi'),
+        modalSharpnessBar: document.getElementById('modalSharpnessBar'),
+        modalSharpnessPct: document.getElementById('modalSharpnessPct'),
+        toishiCanvas: document.getElementById('toishiCanvas'),
+        btnInstantHone: document.getElementById('btnInstantHone'),
+
+        printModal: document.getElementById('printModal'),
+        modalPrintTitle: document.getElementById('modalPrintTitle'),
+        modalPrintMeta: document.getElementById('modalPrintMeta'),
+        modalPrintImg: document.getElementById('modalPrintImg'),
+        btnModalDownloadJpg: document.getElementById('btnModalDownloadJpg'),
+        btnClosePrintModal: document.getElementById('btnClosePrintModal'),
+
+        toastContainer: document.getElementById('toastContainer'),
+      };
+
+      const carvingCtx = el.carvingCanvas.getContext('2d', { willReadFrequently: false });
+      const ghostCtx = el.ghostCanvas.getContext('2d');
+      const cursorCtx = el.cursorCanvas.getContext('2d');
+      const washiCtx = el.washiCanvas.getContext('2d');
+      const toishiCtx = el.toishiCanvas.getContext('2d');
+
+      // Reusable ImageData buffer for lightning-fast dirty-rectangle woodblock rendering
+      const carveImageData = carvingCtx.createImageData(CANVAS_W, CANVAS_H);
+
+      /* =========================================================================
+       * TOAST NOTIFICATION HELPER (SAFE ALTERNATIVE TO alert())
+       * ========================================================================= */
+      function showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        const styles = {
+          info:    'bg-[#26221d] text-washi border-[#453d33]',
+          success: 'bg-[#234457] text-washi border-[#37627a]',
+          warn:    'bg-[#9c3222] text-washi border-[#c84d3b]',
+        };
+        toast.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border text-xs font-medium shadow-lg transition-all duration-300 translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+        toast.textContent = message;
+        el.toastContainer.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 3200);
+      }
+
+      /* =========================================================================
+       * PROCEDURAL WEB AUDIO ENGINE (CHERRY WOOD SLICING, SPLINTER SNAP, TOISHI, BAREN)
+       * ========================================================================= */
+      const CarvingAudio = (() => {
+        let ctx = null;
+        let carveGain = null;
+        let carveFilter = null;
+        let chatterOsc = null;
+        let chatterGain = null;
+
+        function ensureContext() {
+          if (!state.soundEnabled) return null;
+          try {
+            if (!ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (!AudioCtx) return null;
+              ctx = new AudioCtx();
+
+              // Fibrous cherry-wood slicing pink-ish noise
+              const bufferSize = ctx.sampleRate * 2;
+              const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+              const data = noiseBuffer.getChannelData(0);
+              let lastOut = 0;
+              for (let i = 0; i < bufferSize; i++) {
+                const white = Math.random() * 2 - 1;
+                data[i] = (lastOut + 0.09 * white) / 1.09;
+                lastOut = data[i];
+                data[i] *= 2.9;
+              }
+
+              const noiseSource = ctx.createBufferSource();
+              noiseSource.buffer = noiseBuffer;
+              noiseSource.loop = true;
+
+              carveFilter = ctx.createBiquadFilter();
+              carveFilter.type = 'bandpass';
+              carveFilter.frequency.value = 1300;
+              carveFilter.Q.value = 2.5;
+
+              carveGain = ctx.createGain();
+              carveGain.gain.value = 0;
+
+              noiseSource.connect(carveFilter);
+              carveFilter.connect(carveGain);
+              carveGain.connect(ctx.destination);
+              noiseSource.start();
+
+              // Woody chatter resonance when fighting dense cross-grain or knots
+              chatterOsc = ctx.createOscillator();
+              chatterOsc.type = 'triangle';
+              chatterOsc.frequency.value = 135;
+              chatterGain = ctx.createGain();
+              chatterGain.gain.value = 0;
+              chatterOsc.connect(chatterGain);
+              chatterGain.connect(ctx.destination);
+              chatterOsc.start();
+            }
+            if (ctx.state === 'suspended') {
+              ctx.resume().catch(() => {});
+            }
+            return ctx;
+          } catch {
+            return null;
+          }
+        }
+
+        function updateCarveFriction(speed, drag, cuttingWood, blade) {
+          if (!state.soundEnabled) {
+            stopCarveFriction();
+            return;
+          }
+          const c = ensureContext();
+          if (!c || !carveGain) return;
+          const now = c.currentTime;
+          if (!cuttingWood || speed < 0.25) {
+            carveGain.gain.setTargetAtTime(0, now, 0.03);
+            chatterGain.gain.setTargetAtTime(0, now, 0.03);
+            return;
+          }
+
+          const normSpeed = Math.min(1, speed / 16);
+          const bladePitch = blade === 'knife' ? 420 : blade === 'flat' ? -150 : 0;
+          const freq = Math.max(450, 920 + bladePitch + normSpeed * 850 + drag * 1150);
+          const vol = Math.min(0.24, (0.045 + normSpeed * 0.14) * (1 + drag * 0.5));
+
+          carveFilter.frequency.setTargetAtTime(freq, now, 0.02);
+          carveGain.gain.setTargetAtTime(vol, now, 0.02);
+
+          if (drag > 0.48) {
+            chatterOsc.frequency.setTargetAtTime(110 + drag * 150 + Math.random() * 40, now, 0.015);
+            chatterGain.gain.setTargetAtTime((drag - 0.48) * 0.09 * normSpeed, now, 0.02);
+          } else {
+            chatterGain.gain.setTargetAtTime(0, now, 0.02);
+          }
+        }
+
+        function stopCarveFriction() {
+          if (!ctx || !carveGain) return;
+          const now = ctx.currentTime;
+          carveGain.gain.setTargetAtTime(0, now, 0.035);
+          chatterGain.gain.setTargetAtTime(0, now, 0.035);
+        }
+
+        // Sharp fibrous crack when wood splinters (kake)
+        function playSplinterSnap() {
+          const c = ensureContext();
+          if (!c) return;
+          const now = c.currentTime;
+          const len = Math.floor(c.sampleRate * 0.075);
+          const buf = c.createBuffer(1, len, c.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            const env = Math.exp(-i / (len * 0.22));
+            data[i] = (Math.random() * 2 - 1) * env;
+          }
+          const src = c.createBufferSource();
+          src.buffer = buf;
+
+          const hp = c.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.value = 1400;
+
+          const gain = c.createGain();
+          gain.gain.setValueAtTime(0.26, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+
+          src.connect(hp);
+          hp.connect(gain);
+          gain.connect(c.destination);
+          src.start(now);
+        }
+
+        // Wet metallic stone honing stroke
+        function playWhetstoneStroke(intensity = 1) {
+          const c = ensureContext();
+          if (!c) return;
+          const now = c.currentTime;
+          const len = Math.floor(c.sampleRate * 0.14);
+          const buf = c.createBuffer(1, len, c.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            const env = Math.sin((i / len) * Math.PI);
+            data[i] = (Math.random() * 2 - 1) * env;
+          }
+          const src = c.createBufferSource();
+          src.buffer = buf;
+
+          const bp = c.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(2200 + Math.random() * 600, now);
+          bp.Q.value = 3.2;
+
+          const gain = c.createGain();
+          gain.gain.value = 0.09 * Math.min(1.2, intensity);
+
+          src.connect(bp);
+          bp.connect(gain);
+          gain.connect(c.destination);
+          src.start(now);
+        }
+
+        // Red hanko OK stamp thud
+        function playStampThud() {
+          const c = ensureContext();
+          if (!c) return;
+          const now = c.currentTime;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(160, now);
+          osc.frequency.exponentialRampToValueAtTime(48, now + 0.11);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start(now);
+          osc.stop(now + 0.13);
+        }
+
+        // Circular bamboo baren sweep on washi paper
+        function playBarenSweep(durationSec = 0.85) {
+          const c = ensureContext();
+          if (!c) return;
+          const now = c.currentTime;
+          const len = Math.floor(c.sampleRate * durationSec);
+          const buf = c.createBuffer(1, len, c.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            const t = i / c.sampleRate;
+            const mod = 0.45 + 0.55 * Math.sin(t * Math.PI * 9);
+            data[i] = (Math.random() * 2 - 1) * mod;
+          }
+          const src = c.createBufferSource();
+          src.buffer = buf;
+
+          const bp = c.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.value = 740;
+          bp.Q.value = 1.5;
+
+          const gain = c.createGain();
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.095, now + 0.08);
+          gain.gain.setValueAtTime(0.095, now + durationSec - 0.12);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
+
+          src.connect(bp);
+          bp.connect(gain);
+          gain.connect(c.destination);
+          src.start(now);
+        }
+
+        return {
+          ensureContext,
+          updateCarveFriction,
+          stopCarveFriction,
+          playSplinterSnap,
+          playWhetstoneStroke,
+          playStampThud,
+          playBarenSweep,
+        };
+      })();
+
+      /* =========================================================================
+       * PROCEDURAL CHERRY WOOD (WITH KNOTS), RECESS & WASHI PAPER TEXTURES
+       * ========================================================================= */
+      let raisedWoodData = null;  // RGBA Uint8ClampedArray (untouched cherry block)
+      let scoredWoodData = null;  // RGBA Uint8ClampedArray (partially gouged intermediate depth)
+      let recessWoodData = null;  // RGBA Uint8ClampedArray (deeply cleared pale wood)
+      let woodHardnessMap = null; // Float32Array (0.2..1.0) physical grain + knot hardness
+      let grainAngleMap = null;   // Float32Array (radians) local grain fiber tangent
+      let knotMaskMap = null;     // Uint8Array (1 inside tough wood knots)
+      let washiBaseCanvas = null; // Pre-rendered handmade kozo washi paper
+      let paperToothNoise = null; // Float32Array (0.82..1.0) organic fiber ink absorption
+
+      // Deterministic wood knots (fushi) embedded in the yamazakura plank
+      const WOOD_KNOTS = [
+        { x: 185, y: 145, rx: 32, ry: 54 },
+        { x: 545, y: 365, rx: 28, ry: 48 },
+      ];
+
+      function initProceduralTextures() {
+        woodHardnessMap = new Float32Array(PIXEL_COUNT);
+        grainAngleMap = new Float32Array(PIXEL_COUNT);
+        knotMaskMap = new Uint8Array(PIXEL_COUNT);
+
+        // 1. Raised Yamazakura Cherry Wood + Physical Hardness & Fiber Direction Map
+        const rwCanvas = document.createElement('canvas');
+        rwCanvas.width = CANVAS_W;
+        rwCanvas.height = CANVAS_H;
+        const rwCtx = rwCanvas.getContext('2d');
+        const rwImg = rwCtx.createImageData(CANVAS_W, CANVAS_H);
+        const rwPix = rwImg.data;
+
+        for (let y = 0; y < CANVAS_H; y++) {
+          const row = y * CANVAS_W;
+          for (let x = 0; x < CANVAS_W; x++) {
+            // Compute distortion around wood knots (fibers bend naturally around fushi)
+            let knotDistort = 0;
+            let knotHardness = 0;
+            let isKnot = 0;
+            let localDxDy = Math.cos(y * 0.0085 + x * 0.018) * 0.045;
+
+            for (let k = 0; k < WOOD_KNOTS.length; k++) {
+              const kn = WOOD_KNOTS[k];
+              const dx = (x - kn.x) / kn.rx;
+              const dy = (y - kn.y) / kn.ry;
+              const d2 = dx * dx + dy * dy;
+              if (d2 < 3.5) {
+                const influence = Math.exp(-d2 * 1.15);
+                knotDistort += influence * 22 * (dx >= 0 ? 1 : -1);
+                localDxDy += influence * 0.45 * (dx * dy > 0 ? 1 : -1);
+                if (d2 < 1.0) {
+                  knotHardness = Math.max(knotHardness, 1.0 - d2 * 0.65);
+                  if (d2 < 0.72) isKnot = 1;
+                }
+              }
+            }
+
+            const warp = Math.sin(y * 0.0085 + x * 0.018) * 6.5 + Math.sin(x * 0.022) * 2.4 + knotDistort;
+            const ringPhase = (x + warp) * 0.145;
+            const ring = Math.pow(0.5 + 0.5 * Math.sin(ringPhase), 2.8);
+            const microFiber = (Math.sin(y * 0.25 + x * 1.7) * 0.5 + 0.5) * 0.08;
+
+            const hardness = Math.min(1.0, 0.22 + ring * 0.68 + knotHardness * 0.55);
+            const idx = row + x;
+            woodHardnessMap[idx] = hardness;
+            grainAngleMap[idx] = Math.atan2(1, localDxDy);
+            knotMaskMap[idx] = isKnot;
+
+            // Warm golden-amber yamazakura cherry coloration darkened along latewood rings & knots
+            const darkFactor = ring * 0.24 + knotHardness * 0.42 + microFiber;
+            const p = idx * 4;
+            rwPix[p]     = Math.max(55, Math.min(240, Math.round(206 - darkFactor * 98)));
+            rwPix[p + 1] = Math.max(32, Math.min(200, Math.round(154 - darkFactor * 88)));
+            rwPix[p + 2] = Math.max(18, Math.min(155, Math.round(104 - darkFactor * 72)));
+            rwPix[p + 3] = 255;
+          }
+        }
+        rwCtx.putImageData(rwImg, 0, 0);
+        raisedWoodData = rwImg.data;
+
+        // 2. Partially Gouged / Scored Wood (Warm freshly-cut sapwood before full recess depth)
+        const swCanvas = document.createElement('canvas');
+        swCanvas.width = CANVAS_W;
+        swCanvas.height = CANVAS_H;
+        const swCtx = swCanvas.getContext('2d');
+        swCtx.putImageData(rwImg, 0, 0);
+        swCtx.fillStyle = 'rgba(232, 206, 172, 0.52)';
+        swCtx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+        scoredWoodData = swCtx.getImageData(0, 0, CANVAS_W, CANVAS_H).data;
+
+        // 3. Deeply Carved Recess Wood (Pale inner gouged flutes that carry no ink)
+        const rcCanvas = document.createElement('canvas');
+        rcCanvas.width = CANVAS_W;
+        rcCanvas.height = CANVAS_H;
+        const rcCtx = rcCanvas.getContext('2d');
+        rcCtx.fillStyle = '#ede3d1';
+        rcCtx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+        // Subtle diagonal gouge chatter flutes inside recessed valleys
+        rcCtx.strokeStyle = 'rgba(155, 128, 96, 0.16)';
+        rcCtx.lineWidth = 1.1;
+        for (let i = -CANVAS_H; i < CANVAS_W; i += 7) {
+          rcCtx.beginPath();
+          rcCtx.moveTo(i, 0);
+          rcCtx.lineTo(i + CANVAS_H * 0.34, CANVAS_H);
+          rcCtx.stroke();
+        }
+        // Subtle fine grain whisper
+        rcCtx.strokeStyle = 'rgba(130, 102, 72, 0.06)';
+        for (let x = 0; x < CANVAS_W; x += 5) {
+          rcCtx.beginPath();
+          rcCtx.moveTo(x, 0);
+          rcCtx.lineTo(x + Math.sin(x * 0.05) * 6, CANVAS_H);
+          rcCtx.stroke();
+        }
+        recessWoodData = rcCtx.getImageData(0, 0, CANVAS_W, CANVAS_H).data;
+
+        // 4. Handmade Kozo Washi Paper Base + Organic Paper Tooth Map
+        washiBaseCanvas = document.createElement('canvas');
+        washiBaseCanvas.width = CANVAS_W;
+        washiBaseCanvas.height = CANVAS_H;
+        const wCtx = washiBaseCanvas.getContext('2d');
+        wCtx.fillStyle = '#f7f1e3';
+        wCtx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+        // Soft warm paper vignette
+        const vGrad = wCtx.createRadialGradient(
+          CANVAS_W * 0.5, CANVAS_H * 0.5, CANVAS_H * 0.2,
+          CANVAS_W * 0.5, CANVAS_H * 0.5, CANVAS_W * 0.68
+        );
+        vGrad.addColorStop(0, 'rgba(255,252,245,0.2)');
+        vGrad.addColorStop(1, 'rgba(196,178,146,0.24)');
+        wCtx.fillStyle = vGrad;
+        wCtx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+        // Delicate kozo mulberry fibers scattered across the sheet
+        for (let i = 0; i < 420; i++) {
+          const fx = Math.random() * CANVAS_W;
+          const fy = Math.random() * CANVAS_H;
+          const flen = 8 + Math.random() * 26;
+          const fang = Math.random() * Math.PI * 2;
+          wCtx.strokeStyle = i % 3 === 0 ? 'rgba(168, 148, 118, 0.14)' : 'rgba(255, 255, 255, 0.35)';
+          wCtx.lineWidth = 0.7 + Math.random() * 0.6;
+          wCtx.beginPath();
+          wCtx.moveTo(fx, fy);
+          wCtx.quadraticCurveTo(
+            fx + Math.cos(fang + 0.35) * flen * 0.5,
+            fy + Math.sin(fang + 0.35) * flen * 0.5,
+            fx + Math.cos(fang) * flen,
+            fy + Math.sin(fang) * flen
+          );
+          wCtx.stroke();
+        }
+
+        // Paper tooth absorption noise (gives authentic hand-printed ukiyo-e graininess)
+        paperToothNoise = new Float32Array(PIXEL_COUNT);
+        for (let y = 0; y < CANVAS_H; y++) {
+          const row = y * CANVAS_W;
+          for (let x = 0; x < CANVAS_W; x++) {
+            const n = Math.sin(x * 0.37 + y * 0.19) * Math.cos(x * 0.13 - y * 0.41);
+            const rand = Math.random() * 0.14;
+            paperToothNoise[row + x] = Math.max(0.76, Math.min(1.0, 0.89 + n * 0.055 - rand * 0.55));
+          }
+        }
+      }
+
+      /* =========================================================================
+       * UTILITY HELPERS (COLOR PARSING, RLE COMPRESSION FOR JSON SAVE/LOAD)
+       * ========================================================================= */
+      function hexToRgb(hex) {
+        const clean = (hex || '#1d1b19').replace('#', '');
+        const full = clean.length === 3
+          ? clean.split('').map(c => c + c).join('')
+          : clean.padEnd(6, '0');
+        const num = parseInt(full, 16);
+        return {
+          r: (num >> 16) & 255,
+          g: (num >> 8) & 255,
+          b: num & 255,
+        };
+      }
+
+      // Quantize 0..255 height into 8 levels (0..7) and run-length encode for compact JSON
+      function encodeHeightRLE(heightArr) {
+        const runs = [];
+        if (!heightArr.length) return runs;
+        let current = heightArr[0] >> 5; // 0..7
+        let count = 1;
+        for (let i = 1; i < heightArr.length; i++) {
+          const q = heightArr[i] >> 5;
+          if (q === current) {
+            count++;
+          } else {
+            runs.push(current, count);
+            current = q;
+            count = 1;
+          }
+        }
+        runs.push(current, count);
+        return runs;
+      }
+
+      function decodeHeightRLE(runs, isBinaryMask = false) {
+        const out = new Uint8Array(PIXEL_COUNT);
+        let idx = 0;
+        for (let i = 0; i < runs.length - 1; i += 2) {
+          const q = runs[i];
+          const count = runs[i + 1];
+          const val = isBinaryMask
+            ? (q ? 255 : 0)
+            : Math.min(255, q === 7 ? 255 : q === 0 ? 0 : q * 36);
+          const end = Math.min(PIXEL_COUNT, idx + count);
+          out.fill(val, idx, end);
+          idx = end;
+        }
+        return out;
+      }
+
+      /* =========================================================================
+       * PLATE MANAGEMENT (1 TO 6 COLOR WOOD PLATES)
+       * ========================================================================= */
+      function createPlate({ name, color, initialHeight = 255, ok = false, heightData = null }) {
+        const id = `plate_${state.nextPlateUid++}`;
+        const height = heightData ? new Uint8Array(heightData) : new Uint8Array(PIXEL_COUNT).fill(initialHeight);
+        return {
+          id,
+          name: name || `Plate ${state.plates.length + 1}`,
+          color: color || UKIYOE_PIGMENTS[state.plates.length % UKIYOE_PIGMENTS.length].hex,
+          ok: Boolean(ok),
+          height,      // 0..255 (0 = deep carved recess, 255 = solid raised wood; >= 128 transfers ink)
+          undoStack: [],
+        };
+      }
+
+      function getActivePlate() {
+        return state.plates.find(p => p.id === state.activePlateId) || state.plates[0] || null;
+      }
+
+      function pushUndoSnapshot(plate) {
+        if (!plate) return;
+        plate.undoStack.push(new Uint8Array(plate.height));
+        if (plate.undoStack.length > MAX_UNDO_STEPS) {
+          plate.undoStack.shift();
+        }
+        updateUndoButton();
+      }
+
+      function undoCarve() {
+        const plate = getActivePlate();
+        if (!plate || plate.undoStack.length === 0) return;
+        plate.height = plate.undoStack.pop();
+        renderCarvingCanvas();
+        renderPlatesList();
+        updateUndoButton();
+        showToast('Restored previous wood state (Umeki undo).', 'info');
+      }
+
+      function updateUndoButton() {
+        const plate = getActivePlate();
+        el.btnUndoCarve.disabled = !plate || plate.undoStack.length === 0;
+      }
+
+      function addNewPlate() {
+        if (state.plates.length >= MAX_PLATES) {
+          showToast(`Maximum of ${MAX_PLATES} color plates reached.`, 'warn');
+          return;
+        }
+        const preset = UKIYOE_PIGMENTS[state.plates.length % UKIYOE_PIGMENTS.length];
+        const plate = createPlate({
+          name: `Plate ${state.plates.length + 1} — ${preset.name}`,
+          color: preset.hex,
+          initialHeight: 255,
+          ok: false,
+        });
+        state.plates.push(plate);
+        state.activePlateId = plate.id;
+        syncAllUI();
+        showToast(`Added "${plate.name}" (uncut cherry wood).`, 'success');
+      }
+
+      function removePlate(plateId) {
+        if (state.plates.length <= 1) {
+          showToast('You need at least 1 wood plate in the studio.', 'warn');
+          return;
+        }
+        const idx = state.plates.findIndex(p => p.id === plateId);
+        if (idx === -1) return;
+        const removed = state.plates.splice(idx, 1)[0];
+        if (state.activePlateId === plateId) {
+          state.activePlateId = state.plates[Math.max(0, idx - 1)].id;
+        }
+        syncAllUI();
+        showToast(`Removed "${removed.name}".`, 'info');
+      }
+
+      function movePlate(plateId, dir) {
+        const idx = state.plates.findIndex(p => p.id === plateId);
+        const target = idx + dir;
+        if (idx === -1 || target < 0 || target >= state.plates.length) return;
+        const [item] = state.plates.splice(idx, 1);
+        state.plates.splice(target, 0, item);
+        renderPlatesList();
+      }
+
+      function togglePlateOk(plateId) {
+        const plate = state.plates.find(p => p.id === plateId);
+        if (!plate) return;
+        plate.ok = !plate.ok;
+        CarvingAudio.playStampThud();
+        renderPlatesList();
+        renderGhostLayer();
+        if (plate.ok) {
+          showToast(`"${plate.name}" stamped OK — its silhouette now guides other plates.`, 'success');
+        } else {
+          showToast(`Removed OK stamp from "${plate.name}".`, 'info');
+        }
+      }
+
+      /* =========================================================================
+       * WOODBLOCK RENDERING (3D CHISELED BEVEL LIGHTING + DIRTY RECT OPTIMIZATION)
+       * ========================================================================= */
+      function renderCarvingCanvas(dirtyRect = null) {
+        const plate = getActivePlate();
+        if (!plate) return;
+
+        const h = plate.height;
+        const out = carveImageData.data;
+        const isInked = state.viewMode === 'inked';
+        const rgb = hexToRgb(plate.color);
+
+        const minX = dirtyRect ? Math.max(0, Math.floor(dirtyRect.minX) - 2) : 0;
+        const minY = dirtyRect ? Math.max(0, Math.floor(dirtyRect.minY) - 2) : 0;
+        const maxX = dirtyRect ? Math.min(CANVAS_W - 1, Math.ceil(dirtyRect.maxX) + 2) : CANVAS_W - 1;
+        const maxY = dirtyRect ? Math.min(CANVAS_H - 1, Math.ceil(dirtyRect.maxY) + 2) : CANVAS_H - 1;
+
+        for (let y = minY; y <= maxY; y++) {
+          const row = y * CANVAS_W;
+          const upRow = y > 0 ? (y - 1) * CANVAS_W : row;
+          const dnRow = y < CANVAS_H - 1 ? (y + 1) * CANVAS_W : row;
+
+          for (let x = minX; x <= maxX; x++) {
+            const idx = row + x;
+            const p = idx * 4;
+            const hv = h[idx];
+            const isRaised = hv >= INK_THRESHOLD;
+
+            // Directional relief gradient from top-left light source for crisp 3D gouged cliffs
+            const leftH = x > 0 ? h[idx - 1] : hv;
+            const rightH = x < CANVAS_W - 1 ? h[idx + 1] : hv;
+            const upH = h[upRow + x];
+            const dnH = h[dnRow + x];
+
+            // Positive slope = illuminated ridge; Negative slope = cast bevel shadow into recess
+            const shade = ((hv - upH) + (hv - leftH)) * 0.22 - ((dnH - hv) + (rightH - hv)) * 0.14;
+
+            let r, g, b;
+            if (isRaised) {
+              if (isInked) {
+                // Glossy pigment rolled across raised cherry wood grain
+                const grainTint = (raisedWoodData[p] - 165) * 0.14;
+                r = rgb.r + grainTint;
+                g = rgb.g + grainTint;
+                b = rgb.b + grainTint;
+              } else if (hv < 225) {
+                // Partially scored/chiseled raised wood (still carries ink until carved deep!)
+                const t = (255 - hv) / (255 - INK_THRESHOLD);
+                r = raisedWoodData[p] * (1 - t) + scoredWoodData[p] * t;
+                g = raisedWoodData[p + 1] * (1 - t) + scoredWoodData[p + 1] * t;
+                b = raisedWoodData[p + 2] * (1 - t) + scoredWoodData[p + 2] * t;
+              } else {
+                r = raisedWoodData[p];
+                g = raisedWoodData[p + 1];
+                b = raisedWoodData[p + 2];
+              }
+            } else {
+              // Deep carved recess (carries NO color)
+              if (hv > 35) {
+                // Shallow bevel floor transition
+                const t = hv / INK_THRESHOLD;
+                r = recessWoodData[p] * (1 - t * 0.35) + scoredWoodData[p] * (t * 0.35);
+                g = recessWoodData[p + 1] * (1 - t * 0.35) + scoredWoodData[p + 1] * (t * 0.35);
+                b = recessWoodData[p + 2] * (1 - t * 0.35) + scoredWoodData[p + 2] * (t * 0.35);
+              } else {
+                r = recessWoodData[p];
+                g = recessWoodData[p + 1];
+                b = recessWoodData[p + 2];
+              }
+
+              // Cast drop shadow just inside the recessed wall beneath raised protrusions
+              if (upH >= INK_THRESHOLD || leftH >= INK_THRESHOLD) {
+                r -= 46;
+                g -= 42;
+                b -= 36;
+              }
+            }
+
+            // Apply 3D chiseled ridge illumination
+            const lightAdj = Math.max(-42, Math.min(34, shade));
+            out[p]     = Math.max(0, Math.min(255, r + lightAdj));
+            out[p + 1] = Math.max(0, Math.min(255, g + lightAdj));
+            out[p + 2] = Math.max(0, Math.min(255, b + lightAdj));
+            out[p + 3] = 255;
+          }
+        }
+
+        carvingCtx.putImageData(
+          carveImageData,
+          0,
+          0,
+          minX,
+          minY,
+          maxX - minX + 1,
+          maxY - minY + 1
+        );
+      }
+
+      /* =========================================================================
+       * OK REGISTRATION GHOSTS LAYER (SEPARATE CANVAS FOR ZERO-LAG CARVING)
+       * ========================================================================= */
+      function renderGhostLayer() {
+        ghostCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+        if (!state.showOkSilhouettes) return;
+
+        const active = getActivePlate();
+        if (!active) return;
+
+        const okOthers = state.plates.filter(p => p.ok && p.id !== active.id);
+        if (okOthers.length === 0) return;
+
+        const img = ghostCtx.createImageData(CANVAS_W, CANVAS_H);
+        const pix = img.data;
+
+        for (let k = 0; k < okOthers.length; k++) {
+          const op = okOthers[k];
+          const rgb = hexToRgb(op.color);
+          const h = op.height;
+
+          for (let y = 0; y < CANVAS_H; y++) {
+            const row = y * CANVAS_W;
+            for (let x = 0; x < CANVAS_W; x++) {
+              const idx = row + x;
+              if (h[idx] >= INK_THRESHOLD) {
+                // Detect edge of silhouette for crisp registration trace
+                const isEdge =
+                  (x > 0 && h[idx - 1] < INK_THRESHOLD) ||
+                  (x < CANVAS_W - 1 && h[idx + 1] < INK_THRESHOLD) ||
+                  (y > 0 && h[idx - CANVAS_W] < INK_THRESHOLD) ||
+                  (y < CANVAS_H - 1 && h[idx + CANVAS_W] < INK_THRESHOLD);
+
+                const p = idx * 4;
+                const alpha = isEdge ? 145 : 46;
+                if (alpha > pix[p + 3]) {
+                  pix[p]     = rgb.r;
+                  pix[p + 1] = rgb.g;
+                  pix[p + 2] = rgb.b;
+                  pix[p + 3] = alpha;
+                }
+              }
+            }
+          }
+        }
+
+        ghostCtx.putImageData(img, 0, 0);
+      }
+
+      /* =========================================================================
+       * TACTILE HORISHI CARVING ENGINE
+       * Handles:
+       *  - Multi-pass carving resistance over dense latewood rings & knots (fushi)
+       *  - Blade geometry (Maru-to gouge, Hira-to flat chisel, Hangi-to knife)
+       *  - Steel edge wear & cross-grain splintering (kake)
+       *  - Curled cherry-wood shavings (kezurikuzu)
+       * ========================================================================= */
+      function spawnWoodShaving(x, y, angle, size, drag, isSplinter = false) {
+        if (state.shavings.length > 95) {
+          state.shavings.shift();
+        }
+        const ejectSide = Math.random() < 0.5 ? 1 : -1;
+        const ejectAngle = angle + ejectSide * (0.65 + Math.random() * 0.8);
+        const speed = (isSplinter ? 3.2 : 1.5) + Math.random() * 2.8 + drag * 1.6;
+
+        state.shavings.push({
+          x,
+          y,
+          vx: Math.cos(ejectAngle) * speed,
+          vy: Math.sin(ejectAngle) * speed - (isSplinter ? 2.1 : 1.1),
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * (isSplinter ? 0.45 : 0.28),
+          len: isSplinter ? 10 + Math.random() * 14 : Math.max(7, Math.min(26, size * (0.6 + Math.random() * 0.6))),
+          width: isSplinter ? 2.2 : Math.max(2.5, Math.min(7.5, size * 0.25)),
+          curl: isSplinter ? 0.15 : 0.6 + Math.random() * 0.9,
+          life: 1.0,
+          decay: isSplinter ? 0.022 : 0.013 + Math.random() * 0.01,
+          tone: isSplinter ? '#8d5325' : (Math.random() < 0.5 ? '#ebd0a6' : '#d6a972'),
+          isSplinter,
+        });
+      }
+
+      function stampChisel(heightArr, cx, cy, size, blade, isCarving, angle, cutPower) {
+        const r = Math.max(1.5, size / 2);
+        const pad = Math.ceil(r + 2);
+        const minX = Math.max(0, Math.floor(cx - pad));
+        const maxX = Math.min(CANVAS_W - 1, Math.ceil(cx + pad));
+        const minY = Math.max(0, Math.floor(cy - pad));
+        const maxY = Math.min(CANVAS_H - 1, Math.ceil(cy + pad));
+
+        let woodRemovedAmount = 0;
+
+        if (blade === 'round') {
+          const r2 = r * r;
+          for (let y = minY; y <= maxY; y++) {
+            const dy = y - cy;
+            const row = y * CANVAS_W;
+            for (let x = minX; x <= maxX; x++) {
+              const dx = x - cx;
+              const d2 = dx * dx + dy * dy;
+              if (d2 <= r2) {
+                const idx = row + x;
+                const prev = heightArr[idx];
+                if (isCarving) {
+                  // U-gouge cuts deepest at center, beveled smoothly at rim
+                  const profile = 0.65 + 0.35 * (1 - d2 / r2);
+                  const localHardness = state.hardshipMode ? woodHardnessMap[idx] : 0.2;
+                  const delta = Math.round(cutPower * profile * (1.15 - localHardness * 0.58));
+                  const next = Math.max(0, prev - Math.max(12, delta));
+                  if (prev >= INK_THRESHOLD && next < prev) woodRemovedAmount += (prev - next);
+                  heightArr[idx] = next;
+                } else {
+                  heightArr[idx] = 255;
+                }
+              }
+            }
+          }
+        } else if (blade === 'flat') {
+          // Flat bevel chisel (Hira-to) oriented perpendicular to stroke
+          const perpAngle = angle + Math.PI / 2;
+          const cosA = Math.cos(-perpAngle);
+          const sinA = Math.sin(-perpAngle);
+          const halfW = r;
+          const halfH = Math.max(1.8, r * 0.34);
+
+          for (let y = minY; y <= maxY; y++) {
+            const dy = y - cy;
+            const row = y * CANVAS_W;
+            for (let x = minX; x <= maxX; x++) {
+              const dx = x - cx;
+              const rx = dx * cosA - dy * sinA;
+              const ry = dx * sinA + dy * cosA;
+              if (Math.abs(rx) <= halfW && Math.abs(ry) <= halfH) {
+                const idx = row + x;
+                const prev = heightArr[idx];
+                if (isCarving) {
+                  const localHardness = state.hardshipMode ? woodHardnessMap[idx] : 0.2;
+                  const delta = Math.round(cutPower * (1.12 - localHardness * 0.55));
+                  const next = Math.max(0, prev - Math.max(14, delta));
+                  if (prev >= INK_THRESHOLD && next < prev) woodRemovedAmount += (prev - next);
+                  heightArr[idx] = next;
+                } else {
+                  heightArr[idx] = 255;
+                }
+              }
+            }
+          }
+        } else {
+          // Hangi-to fine knife: sharp diamond tip that slices crisply through grain
+          const kr = Math.max(1.5, r * 0.52);
+          for (let y = minY; y <= maxY; y++) {
+            const dy = Math.abs(y - cy);
+            const row = y * CANVAS_W;
+            for (let x = minX; x <= maxX; x++) {
+              const dx = Math.abs(x - cx);
+              if (dx + dy <= kr * 1.35) {
+                const idx = row + x;
+                const prev = heightArr[idx];
+                if (isCarving) {
+                  // Knife slices cleaner through hard fibers than broad gouges
+                  const localHardness = state.hardshipMode ? woodHardnessMap[idx] * 0.7 : 0.15;
+                  const delta = Math.round(cutPower * 1.25 * (1.15 - localHardness * 0.45));
+                  const next = Math.max(0, prev - Math.max(20, delta));
+                  if (prev >= INK_THRESHOLD && next < prev) woodRemovedAmount += (prev - next);
+                  heightArr[idx] = next;
+                } else {
+                  heightArr[idx] = 255;
+                }
+              }
+            }
+          }
+        }
+
+        return { woodRemovedAmount, minX, minY, maxX, maxY };
+      }
+
+      function carveStrokeSegment(plate, pt1, pt2) {
+        const isCarving = state.tool === 'carve';
+        const dx = pt2.x - pt1.x;
+        const dy = pt2.y - pt1.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist > 0.6) {
+          const targetAngle = Math.atan2(dy, dx);
+          const diff = Math.atan2(Math.sin(targetAngle - state.strokeAngle), Math.cos(targetAngle - state.strokeAngle));
+          state.strokeAngle += diff * 0.42;
+        }
+
+        const ix = Math.max(0, Math.min(CANVAS_W - 1, Math.round(pt2.x)));
+        const iy = Math.max(0, Math.min(CANVAS_H - 1, Math.round(pt2.y)));
+        const idx = iy * CANVAS_W + ix;
+        const hardness = woodHardnessMap ? woodHardnessMap[idx] : 0.4;
+        const fiberAngle = grainAngleMap ? grainAngleMap[idx] : Math.PI / 2;
+        const overKnot = knotMaskMap ? knotMaskMap[idx] === 1 : false;
+
+        // Cross-grain factor: 0 = gliding along vertical grain, 1 = fighting perpendicular across fibers
+        const crossFactor = Math.abs(Math.sin(state.strokeAngle - fiberAngle));
+        const dullFactor = state.hardshipMode ? (1 - state.sharpness / 100) : 0;
+        const bladeDragMult = state.blade === 'knife' ? 0.72 : state.blade === 'flat' ? 1.12 : 1.0;
+
+        const rawDrag = isCarving
+          ? Math.min(1, (hardness * (0.22 + 0.78 * crossFactor) + (overKnot ? 0.3 : 0) + dullFactor * 0.58) * bladeDragMult)
+          : 0.1;
+
+        state.grainDrag = state.hardshipMode ? rawDrag : rawDrag * 0.2;
+
+        // Cutting depth per pass:
+        // In Studio mode (hardship OFF): instant full-depth clean carving (255).
+        // In Horishi Physics mode (ON): sharp blade with-grain slices deeply in one firm pass,
+        // while hard knots, cross-grain rushes, or a dull blade bite shallower—requiring firm deliberate strokes!
+        const pressureBoost = 0.75 + state.pointerPressure * 0.45;
+        const cutPower = state.hardshipMode
+          ? Math.max(48, Math.round((215 - dullFactor * 120 - (overKnot ? 65 : 0) - crossFactor * 45) * pressureBoost))
+          : 255;
+
+        const step = Math.max(1, state.toolSize * 0.22);
+        const steps = Math.max(1, Math.ceil(dist / step));
+
+        let totalWoodRemoved = 0;
+        let dirtyMinX = CANVAS_W, dirtyMinY = CANVAS_H, dirtyMaxX = 0, dirtyMaxY = 0;
+
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          let sx = pt1.x + dx * t;
+          let sy = pt1.y + dy * t;
+
+          // Physical chisel micro-chatter when forcing blade across hard grain or knots
+          if (state.hardshipMode && isCarving && state.grainDrag > 0.52 && dist > 1.5) {
+            const jitter = (state.grainDrag - 0.48) * 1.9;
+            sx += (Math.random() - 0.5) * jitter;
+            sy += (Math.random() - 0.5) * jitter;
+          }
+
+          const res = stampChisel(
+            plate.height,
+            sx,
+            sy,
+            state.toolSize,
+            state.blade,
+            isCarving,
+            state.strokeAngle,
+            cutPower
+          );
+
+          totalWoodRemoved += res.woodRemovedAmount;
+          if (res.minX < dirtyMinX) dirtyMinX = res.minX;
+          if (res.minY < dirtyMinY) dirtyMinY = res.minY;
+          if (res.maxX > dirtyMaxX) dirtyMaxX = res.maxX;
+          if (res.maxY > dirtyMaxY) dirtyMaxY = res.maxY;
+
+          // HORISHI HARDSHIP: Cross-grain wood splintering / chip-out (Kake)!
+          // Occurs if rushing fast perpendicular across hard fibers with a dulling blade.
+          if (
+            state.hardshipMode &&
+            isCarving &&
+            res.woodRemovedAmount > 0 &&
+            dist > 8.5 &&
+            crossFactor > 0.68 &&
+            (hardness > 0.6 || overKnot) &&
+            state.sharpness < 72 &&
+            Math.random() < (0.045 + dullFactor * 0.14)
+          ) {
+            const chipDir = fiberAngle + (Math.random() < 0.5 ? 0 : Math.PI);
+            const chipLen = state.toolSize * (0.5 + Math.random() * 0.65);
+            const cx = sx + Math.cos(chipDir) * chipLen;
+            const cy = sy + Math.sin(chipDir) * chipLen;
+
+            const chipRes = stampChisel(
+              plate.height,
+              cx,
+              cy,
+              Math.max(4, state.toolSize * 0.42),
+              'knife',
+              true,
+              chipDir,
+              255
+            );
+            if (chipRes.minX < dirtyMinX) dirtyMinX = chipRes.minX;
+            if (chipRes.minY < dirtyMinY) dirtyMinY = chipRes.minY;
+            if (chipRes.maxX > dirtyMaxX) dirtyMaxX = chipRes.maxX;
+            if (chipRes.maxY > dirtyMaxY) dirtyMaxY = chipRes.maxY;
+
+            state.splinterCount++;
+            el.chipOutCounter.textContent = `Splinters (Kake): ${state.splinterCount}`;
+            state.splinterFlashes.push({ x: cx, y: cy, life: 1.0 });
+            spawnWoodShaving(cx, cy, chipDir, state.toolSize, 1.0, true);
+            CarvingAudio.playSplinterSnap();
+          }
+        }
+
+        // Spawn curled cherry-wood shavings & wear down forged steel edge
+        const cuttingRealWood = isCarving && totalWoodRemoved > 200;
+        if (cuttingRealWood) {
+          if (Math.random() < 0.65) {
+            spawnWoodShaving(pt2.x, pt2.y, state.strokeAngle, state.toolSize, state.grainDrag, false);
+          }
+          if (state.hardshipMode) {
+            const wear = (totalWoodRemoved / 340000) * (0.7 + state.grainDrag * 1.7 + (overKnot ? 0.9 : 0));
+            state.sharpness = Math.max(5, state.sharpness - wear);
+          }
+        }
+
+        CarvingAudio.updateCarveFriction(dist, state.grainDrag, cuttingRealWood, state.blade);
+        updateTelemetryUI(overKnot);
+
+        if (dirtyMaxX >= dirtyMinX && dirtyMaxY >= dirtyMinY) {
+          renderCarvingCanvas({
+            minX: dirtyMinX,
+            minY: dirtyMinY,
+            maxX: dirtyMaxX,
+            maxY: dirtyMaxY,
+          });
+        }
+      }
+
+      function updateTelemetryUI(overKnot = false) {
+        const pct = Math.max(0, Math.min(100, Math.round(state.sharpness)));
+        el.sharpnessBar.style.width = `${pct}%`;
+        el.sharpnessPct.textContent = `${pct}%`;
+
+        el.modalSharpnessBar.style.width = `${pct}%`;
+        el.modalSharpnessPct.textContent = `${pct}%`;
+
+        if (pct > 55) {
+          el.sharpnessBar.className = 'h-full bg-indigoInk transition-all duration-150';
+          el.modalSharpnessBar.className = 'h-full bg-indigoInk transition-all duration-75';
+          el.btnOpenToishi.classList.remove('dull-alert', 'border-vermilion', 'text-vermilion');
+        } else if (pct > 28) {
+          el.sharpnessBar.className = 'h-full bg-[#d49b35] transition-all duration-150';
+          el.modalSharpnessBar.className = 'h-full bg-[#d49b35] transition-all duration-75';
+          el.btnOpenToishi.classList.remove('dull-alert', 'border-vermilion', 'text-vermilion');
+        } else {
+          el.sharpnessBar.className = 'h-full bg-vermilion transition-all duration-150';
+          el.modalSharpnessBar.className = 'h-full bg-vermilion transition-all duration-75';
+          el.btnOpenToishi.classList.add('dull-alert', 'border-vermilion', 'text-vermilion');
+        }
+
+        const dragPct = Math.round(state.grainDrag * 100);
+        el.grainDragBar.style.width = `${Math.max(6, dragPct)}%`;
+
+        if (!state.hardshipMode) {
+          el.artisanStatusHint.textContent = 'Studio mode (no drag)';
+          el.artisanStatusHint.className = 'text-[#6e6456] italic font-medium min-w-[130px] text-right';
+        } else if (pct <= 28) {
+          el.artisanStatusHint.textContent = 'Dull steel! Hone on Toishi';
+          el.artisanStatusHint.className = 'text-vermilion font-bold min-w-[130px] text-right';
+        } else if (overKnot && state.isDrawing) {
+          el.artisanStatusHint.textContent = 'Dense wood knot (Fushi)!';
+          el.artisanStatusHint.className = 'text-vermilion font-semibold min-w-[130px] text-right';
+        } else if (state.grainDrag > 0.62) {
+          el.artisanStatusHint.textContent = 'Heavy cross-grain drag!';
+          el.artisanStatusHint.className = 'text-vermilion font-semibold min-w-[130px] text-right';
+        } else if (state.grainDrag > 0.36) {
+          el.artisanStatusHint.textContent = 'Slicing across fibers';
+          el.artisanStatusHint.className = 'text-[#8c5a2b] font-medium min-w-[130px] text-right';
+        } else {
+          el.artisanStatusHint.textContent = 'With-grain glide';
+          el.artisanStatusHint.className = 'text-[#5c5245] italic font-medium min-w-[130px] text-right';
+        }
+      }
+
+      /* =========================================================================
+       * 60FPS OVERLAY LOOP: CHISEL ILLUSTRATION, TENSION TETHER & WOOD SHAVINGS
+       * ========================================================================= */
+      function renderOverlayLoop() {
+        cursorCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+
+        // 1. Update & render curled cherry-wood shavings (kezurikuzu)
+        for (let i = state.shavings.length - 1; i >= 0; i--) {
+          const s = state.shavings[i];
+          s.x += s.vx;
+          s.y += s.vy;
+          s.vx *= 0.91;
+          s.vy = s.vy * 0.91 + 0.15;
+          s.rot += s.vRot;
+          s.vRot *= 0.92;
+          s.life -= s.decay;
+
+          if (s.life <= 0) {
+            state.shavings.splice(i, 1);
+            continue;
+          }
+
+          cursorCtx.save();
+          cursorCtx.globalAlpha = Math.min(1, s.life * 1.4);
+          cursorCtx.translate(s.x, s.y);
+          cursorCtx.rotate(s.rot);
+
+          // Cast shadow on the woodblock
+          cursorCtx.fillStyle = 'rgba(48, 28, 10, 0.28)';
+          cursorCtx.beginPath();
+          cursorCtx.ellipse(2, 3.5, s.len * 0.48, s.width * 0.55, 0, 0, Math.PI * 2);
+          cursorCtx.fill();
+
+          // Curled ribbon or sharp splinter
+          cursorCtx.fillStyle = s.tone;
+          cursorCtx.strokeStyle = s.isSplinter ? '#593012' : '#9c6835';
+          cursorCtx.lineWidth = 0.85;
+          cursorCtx.beginPath();
+          if (s.isSplinter) {
+            cursorCtx.moveTo(-s.len * 0.5, 0);
+            cursorCtx.lineTo(0, -s.width * 0.7);
+            cursorCtx.lineTo(s.len * 0.5, 0);
+            cursorCtx.lineTo(0, s.width * 0.7);
+            cursorCtx.closePath();
+          } else {
+            cursorCtx.moveTo(-s.len * 0.5, 0);
+            cursorCtx.quadraticCurveTo(0, -s.width * s.curl * 1.7, s.len * 0.5, -s.width * 0.25);
+            cursorCtx.quadraticCurveTo(0, s.width * 0.55, -s.len * 0.5, 0);
+          }
+          cursorCtx.fill();
+          cursorCtx.stroke();
+          cursorCtx.restore();
+        }
+
+        // 2. Render brief splinter (kake) alert ring
+        for (let i = state.splinterFlashes.length - 1; i >= 0; i--) {
+          const f = state.splinterFlashes[i];
+          f.life -= 0.05;
+          if (f.life <= 0) {
+            state.splinterFlashes.splice(i, 1);
+            continue;
+          }
+          cursorCtx.save();
+          cursorCtx.strokeStyle = `rgba(200, 62, 43, ${f.life})`;
+          cursorCtx.lineWidth = 2;
+          cursorCtx.beginPath();
+          cursorCtx.arc(f.x, f.y, (1 - f.life) * 20 + 6, 0, Math.PI * 2);
+          cursorCtx.stroke();
+          cursorCtx.restore();
+        }
+
+        // 3. Render tactile blade footprint + Japanese forged-steel chisel
+        const pt = state.isDrawing && state.lastPt ? state.lastPt : state.pointerPt;
+        if (pt && state.activeTab === 'carve') {
+          const r = Math.max(2, state.toolSize / 2);
+          cursorCtx.save();
+
+          // Physical resistance tether showing cursor pulling against wood grain drag
+          if (state.isDrawing && state.pointerPt && state.hardshipMode) {
+            const lagDist = Math.hypot(state.pointerPt.x - pt.x, state.pointerPt.y - pt.y);
+            if (lagDist > 2.2) {
+              cursorCtx.strokeStyle = 'rgba(200, 62, 43, 0.72)';
+              cursorCtx.lineWidth = 1.6;
+              cursorCtx.setLineDash([3, 3]);
+              cursorCtx.beginPath();
+              cursorCtx.moveTo(pt.x, pt.y);
+              cursorCtx.lineTo(state.pointerPt.x, state.pointerPt.y);
+              cursorCtx.stroke();
+              cursorCtx.setLineDash([]);
+
+              // Small dot at user's actual hand/cursor position
+              cursorCtx.fillStyle = 'rgba(200, 62, 43, 0.7)';
+              cursorCtx.beginPath();
+              cursorCtx.arc(state.pointerPt.x, state.pointerPt.y, 2.5, 0, Math.PI * 2);
+              cursorCtx.fill();
+            }
+          }
+
+          // Contact footprint ring
+          cursorCtx.strokeStyle = state.tool === 'carve' ? 'rgba(255,255,255,0.92)' : 'rgba(200,62,43,0.95)';
+          cursorCtx.lineWidth = 1.8;
+          cursorCtx.shadowColor = 'rgba(0,0,0,0.55)';
+          cursorCtx.shadowBlur = 2;
+
+          if (state.blade === 'round') {
+            cursorCtx.beginPath();
+            cursorCtx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
+            cursorCtx.stroke();
+          } else if (state.blade === 'flat') {
+            cursorCtx.save();
+            cursorCtx.translate(pt.x, pt.y);
+            cursorCtx.rotate(state.strokeAngle + Math.PI / 2);
+            cursorCtx.strokeRect(-r, -Math.max(1.8, r * 0.34), r * 2, Math.max(3.6, r * 0.68));
+            cursorCtx.restore();
+          } else {
+            const kr = Math.max(2.5, r * 0.62);
+            cursorCtx.beginPath();
+            cursorCtx.moveTo(pt.x, pt.y - kr);
+            cursorCtx.lineTo(pt.x + kr, pt.y);
+            cursorCtx.lineTo(pt.x, pt.y + kr);
+            cursorCtx.lineTo(pt.x - kr, pt.y);
+            cursorCtx.closePath();
+            cursorCtx.stroke();
+          }
+
+          // Angled Japanese steel bevel & honoki cypress handle
+          cursorCtx.shadowColor = 'rgba(25, 14, 5, 0.45)';
+          cursorCtx.shadowBlur = 6;
+          cursorCtx.shadowOffsetX = 3;
+          cursorCtx.shadowOffsetY = 4;
+          cursorCtx.translate(pt.x, pt.y);
+
+          const holdAngle = state.isDrawing ? state.strokeAngle + Math.PI : -Math.PI * 0.25;
+          cursorCtx.rotate(holdAngle);
+
+          const bladeW = Math.max(5.5, Math.min(20, state.toolSize * 0.68));
+
+          // Forged laminated steel bevel (gleams brighter when sharp, duller when worn)
+          const sheen = 0.6 + (state.sharpness / 100) * 0.4;
+          const grad = cursorCtx.createLinearGradient(0, -bladeW * 0.5, 25, bladeW * 0.5);
+          grad.addColorStop(0, `rgba(${Math.round(240 * sheen)}, ${Math.round(245 * sheen)}, ${Math.round(248 * sheen)}, 1)`);
+          grad.addColorStop(0.38, '#95a1a8');
+          grad.addColorStop(1, '#4f585e');
+
+          cursorCtx.fillStyle = grad;
+          cursorCtx.beginPath();
+          if (state.blade === 'knife') {
+            cursorCtx.moveTo(0, 0);
+            cursorCtx.lineTo(24, -bladeW * 0.45);
+            cursorCtx.lineTo(24, bladeW * 0.45);
+          } else {
+            cursorCtx.moveTo(0, -bladeW * 0.44);
+            cursorCtx.lineTo(25, -bladeW * 0.56);
+            cursorCtx.lineTo(25, bladeW * 0.56);
+            cursorCtx.lineTo(0, bladeW * 0.44);
+          }
+          cursorCtx.closePath();
+          cursorCtx.fill();
+
+          // Steel brass ferrule (katsura)
+          cursorCtx.fillStyle = '#c49d52';
+          cursorCtx.fillRect(24, -bladeW * 0.6, 5, bladeW * 1.2);
+
+          // Honoki wood handle (or vermilion tint when in Umeki Patch mode)
+          cursorCtx.fillStyle = state.tool === 'carve' ? '#b8824b' : '#b84232';
+          cursorCtx.strokeStyle = '#5e3b1b';
+          cursorCtx.lineWidth = 1;
+          cursorCtx.beginPath();
+          if (cursorCtx.roundRect) {
+            cursorCtx.roundRect(29, -bladeW * 0.64, 48, bladeW * 1.28, 3);
+          } else {
+            cursorCtx.rect(29, -bladeW * 0.64, 48, bladeW * 1.28);
+          }
+          cursorCtx.fill();
+          cursorCtx.stroke();
+
+          cursorCtx.restore();
+        }
+
+        requestAnimationFrame(renderOverlayLoop);
+      }
+
+      /* =========================================================================
+       * UNIFIED POINTER EVENTS (MOUSE + TOUCH + STYLUS PRESSURE)
+       * ========================================================================= */
+      function getCanvasPoint(evt) {
+        const rect = el.carvingCanvas.getBoundingClientRect();
+        return {
+          x: ((evt.clientX - rect.left) / rect.width) * CANVAS_W,
+          y: ((evt.clientY - rect.top) / rect.height) * CANVAS_H,
+        };
+      }
+
+      el.carvingCanvas.addEventListener('pointerdown', evt => {
+        if (state.isPrinting) return;
+        if (evt.button !== undefined && evt.button !== 0 && evt.pointerType === 'mouse') return;
+        evt.preventDefault();
+
+        CarvingAudio.ensureContext();
+        const plate = getActivePlate();
+        if (!plate) return;
+
+        el.carvingCanvas.setPointerCapture(evt.pointerId);
+        state.activePointerId = evt.pointerId;
+        pushUndoSnapshot(plate);
+
+        state.isDrawing = true;
+        state.pointerPressure = (evt.pointerType === 'pen' && evt.pressure > 0) ? evt.pressure : 0.65;
+        const pt = getCanvasPoint(evt);
+        state.pointerPt = pt;
+        state.lastPt = { x: pt.x, y: pt.y };
+
+        carveStrokeSegment(plate, state.lastPt, state.lastPt);
+      });
+
+      el.carvingCanvas.addEventListener('pointermove', evt => {
+        const pt = getCanvasPoint(evt);
+        state.pointerPt = pt;
+
+        if (!state.isDrawing || state.isPrinting) return;
+        if (state.activePointerId !== null && evt.pointerId !== state.activePointerId) return;
+        evt.preventDefault();
+
+        const plate = getActivePlate();
+        if (!plate) return;
+
+        state.pointerPressure = (evt.pointerType === 'pen' && evt.pressure > 0) ? evt.pressure : 0.65;
+
+        // Apply authentic wood-grain spring drag: blade resists moving across hard fibers & knots
+        let nextBladePt = pt;
+        if (state.hardshipMode && state.tool === 'carve') {
+          const responsiveness = Math.max(0.24, 1 - state.grainDrag * 0.68);
+          nextBladePt = {
+            x: state.lastPt.x + (pt.x - state.lastPt.x) * responsiveness,
+            y: state.lastPt.y + (pt.y - state.lastPt.y) * responsiveness,
+          };
+        }
+
+        carveStrokeSegment(plate, state.lastPt, nextBladePt);
+        state.lastPt = nextBladePt;
+      });
+
+      function endCarvingStroke() {
+        if (!state.isDrawing) return;
+        state.isDrawing = false;
+        state.activePointerId = null;
+        state.lastPt = null;
+        state.grainDrag = 0;
+        CarvingAudio.stopCarveFriction();
+        updateTelemetryUI(false);
+        renderPlatesList(); // Refresh mini carved thumbnail
+      }
+
+      el.carvingCanvas.addEventListener('pointerup', endCarvingStroke);
+      el.carvingCanvas.addEventListener('pointercancel', endCarvingStroke);
+      el.carvingCanvas.addEventListener('pointerleave', () => {
+        if (!state.isDrawing) state.pointerPt = null;
+      });
+
+      /* =========================================================================
+       * INTERACTIVE TOISHI WATERSTONE SHARPENING PAD
+       * ========================================================================= */
+      let toishiStroking = false;
+      let toishiLastPt = null;
+      let toishiSlurry = [];
+
+      function drawToishiSurface() {
+        const w = el.toishiCanvas.width;
+        const h = el.toishiCanvas.height;
+
+        // Wet fine Japanese natural whetstone (Awasedo)
+        const grad = toishiCtx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, '#8d968f');
+        grad.addColorStop(0.5, '#7c8782');
+        grad.addColorStop(1, '#687370');
+        toishiCtx.fillStyle = grad;
+        toishiCtx.fillRect(0, 0, w, h);
+
+        // Subtle stone mineral strata
+        toishiCtx.strokeStyle = 'rgba(255,255,255,0.08)';
+        toishiCtx.lineWidth = 2;
+        for (let y = 12; y < h; y += 16) {
+          toishiCtx.beginPath();
+          toishiCtx.moveTo(0, y);
+          toishiCtx.bezierCurveTo(w * 0.35, y + 6, w * 0.65, y - 6, w, y + 2);
+          toishiCtx.stroke();
+        }
+
+        // Milky honing slurry trails (togijiru)
+        for (let i = 0; i < toishiSlurry.length; i++) {
+          const s = toishiSlurry[i];
+          toishiCtx.fillStyle = `rgba(225, 234, 232, ${s.alpha})`;
+          toishiCtx.beginPath();
+          toishiCtx.ellipse(s.x, s.y, s.r * 1.4, s.r * 0.75, s.ang, 0, Math.PI * 2);
+          toishiCtx.fill();
+        }
+
+        // Center hint text if freshly opened
+        if (toishiSlurry.length < 3) {
+          toishiCtx.fillStyle = 'rgba(246, 241, 231, 0.75)';
+          toishiCtx.font = '600 13px Inter, sans-serif';
+          toishiCtx.textAlign = 'center';
+          toishiCtx.fillText('Drag chisel back & forth across the wet stone', w / 2, h / 2 + 5);
+        }
+      }
+
+      function openToishiModal() {
+        toishiSlurry = [];
+        el.toishiModal.classList.remove('hidden');
+        drawToishiSurface();
+        updateTelemetryUI();
+      }
+
+      function closeToishiModal() {
+        toishiStroking = false;
+        el.toishiModal.classList.add('hidden');
+      }
+
+      el.toishiCanvas.addEventListener('pointerdown', evt => {
+        evt.preventDefault();
+        CarvingAudio.ensureContext();
+        el.toishiCanvas.setPointerCapture(evt.pointerId);
+        toishiStroking = true;
+        const rect = el.toishiCanvas.getBoundingClientRect();
+        toishiLastPt = {
+          x: ((evt.clientX - rect.left) / rect.width) * el.toishiCanvas.width,
+          y: ((evt.clientY - rect.top) / rect.height) * el.toishiCanvas.height,
+        };
+      });
+
+      el.toishiCanvas.addEventListener('pointermove', evt => {
+        if (!toishiStroking) return;
+        evt.preventDefault();
+        const rect = el.toishiCanvas.getBoundingClientRect();
+        const pt = {
+          x: ((evt.clientX - rect.left) / rect.width) * el.toishiCanvas.width,
+          y: ((evt.clientY - rect.top) / rect.height) * el.toishiCanvas.height,
+        };
+        const dist = Math.hypot(pt.x - toishiLastPt.x, pt.y - toishiLastPt.y);
+        if (dist > 10) {
+          const ang = Math.atan2(pt.y - toishiLastPt.y, pt.x - toishiLastPt.x);
+          toishiSlurry.push({
+            x: pt.x,
+            y: pt.y,
+            r: 8 + Math.random() * 8,
+            ang,
+            alpha: 0.22 + Math.random() * 0.16,
+          });
+          if (toishiSlurry.length > 60) toishiSlurry.shift();
+
+          const gain = Math.min(9, dist * 0.14);
+          const wasUnder100 = state.sharpness < 100;
+          state.sharpness = Math.min(100, state.sharpness + gain);
+          CarvingAudio.playWhetstoneStroke(dist / 28);
+          updateTelemetryUI();
+          drawToishiSurface();
+          toishiLastPt = pt;
+
+          if (wasUnder100 && state.sharpness >= 100) {
+            showToast('Steel bevel honed to 100% razor keenness!', 'success');
+          }
+        }
+      });
+
+      el.toishiCanvas.addEventListener('pointerup', () => { toishiStroking = false; });
+      el.toishiCanvas.addEventListener('pointercancel', () => { toishiStroking = false; });
+
+      /* =========================================================================
+       * SEQUENTIAL WASHI PRINTING ENGINE (ONE PLATE AT A TIME, PERMANENT EDITIONS)
+       * ========================================================================= */
+      function resetWashiCanvasBase() {
+        washiCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+        washiCtx.drawImage(washiBaseCanvas, 0, 0);
+      }
+
+      // Build an inked layer canvas for a single plate with organic washi paper tooth
+      function buildPlateInkCanvas(plate, shiftX, shiftY) {
+        const c = document.createElement('canvas');
+        c.width = CANVAS_W;
+        c.height = CANVAS_H;
+        const ctx = c.getContext('2d');
+        const img = ctx.createImageData(CANVAS_W, CANVAS_H);
+        const pix = img.data;
+        const rgb = hexToRgb(plate.color);
+        const h = plate.height;
+
+        for (let y = 0; y < CANVAS_H; y++) {
+          const sy = y - shiftY;
+          if (sy < 0 || sy >= CANVAS_H) continue;
+          const srcRow = sy * CANVAS_W;
+          const dstRow = y * CANVAS_W;
+
+          for (let x = 0; x < CANVAS_W; x++) {
+            const sx = x - shiftX;
+            if (sx < 0 || sx >= CANVAS_W) continue;
+            const srcIdx = srcRow + sx;
+
+            // ONLY raised protrusions (>= INK_THRESHOLD) transfer ink onto washi
+            if (h[srcIdx] >= INK_THRESHOLD) {
+              const dstIdx = dstRow + x;
+              const p = dstIdx * 4;
+              const tooth = paperToothNoise[dstIdx];
+              // Subtle ink pooling & organic hand-rubbed paper absorption
+              const alpha = Math.round(234 * tooth);
+              pix[p]     = rgb.r;
+              pix[p + 1] = rgb.g;
+              pix[p + 2] = rgb.b;
+              pix[p + 3] = alpha;
+            }
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+        return c;
+      }
+
+      function animatePlateTransfer(baseSnapshotCanvas, inkCanvas, plate, index, total) {
+        return new Promise(resolve => {
+          const duration = 900; // ms per color plate pass
+          const startTime = performance.now();
+
+          CarvingAudio.playBarenSweep(duration / 1000);
+          el.pressStatusText.textContent = `Rubbing Plate ${index + 1} of ${total}: ${plate.name}...`;
+          el.pressProgressBadge.textContent = `Plate ${index + 1} / ${total}`;
+          el.barenDisc.classList.remove('hidden');
+
+          function frame(now) {
+            const elapsed = now - startTime;
+            const t = Math.min(1, elapsed / duration);
+            // Smooth ease-in-out
+            const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+            // Redraw accumulated washi base
+            washiCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+            washiCtx.drawImage(baseSnapshotCanvas, 0, 0);
+
+            // Progressive baren ink transfer across the sheet (multiply-like authentic overprint)
+            washiCtx.save();
+            washiCtx.globalCompositeOperation = 'multiply';
+            washiCtx.globalAlpha = 0.25 + eased * 0.75;
+            const revealWidth = Math.ceil(CANVAS_W * Math.min(1, eased * 1.12));
+            washiCtx.beginPath();
+            washiCtx.rect(0, 0, revealWidth, CANVAS_H);
+            washiCtx.clip();
+            washiCtx.drawImage(inkCanvas, 0, 0);
+            washiCtx.restore();
+
+            // Circular bamboo baren motion sweeping across the washi
+            const barenX = 8 + eased * 84 + Math.cos(t * Math.PI * 10) * 5;
+            const barenY = 50 + Math.sin(t * Math.PI * 8) * 32;
+            el.barenDisc.style.left = `${barenX}%`;
+            el.barenDisc.style.top = `${barenY}%`;
+
+            if (t < 1) {
+              requestAnimationFrame(frame);
+            } else {
+              // Commit final full opacity transfer for this plate
+              washiCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+              washiCtx.drawImage(baseSnapshotCanvas, 0, 0);
+              washiCtx.save();
+              washiCtx.globalCompositeOperation = 'multiply';
+              washiCtx.drawImage(inkCanvas, 0, 0);
+              washiCtx.restore();
+              resolve();
+            }
+          }
+          requestAnimationFrame(frame);
+        });
+      }
+
+      async function runSequentialWashiPrint() {
+        if (state.isPrinting) return;
+        if (state.prints.length >= MAX_PRINTS) {
+          showToast(`Edition archive is full (${MAX_PRINTS}/${MAX_PRINTS}). Delete an old edition to pull a new print.`, 'warn');
+          return;
+        }
+        if (state.plates.length === 0) return;
+
+        CarvingAudio.ensureContext();
+        switchTab('press');
+        state.isPrinting = true;
+        el.btnApplyPrint.disabled = true;
+        el.btnQuickApply.disabled = true;
+
+        // Fresh handmade kozo washi sheet
+        resetWashiCanvasBase();
+
+        const useHandShift = el.chkHandRegister.checked;
+        const snapshotCanvas = document.createElement('canvas');
+        snapshotCanvas.width = CANVAS_W;
+        snapshotCanvas.height = CANVAS_H;
+        const snapCtx = snapshotCanvas.getContext('2d');
+
+        for (let i = 0; i < state.plates.length; i++) {
+          const plate = state.plates[i];
+          snapCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+          snapCtx.drawImage(el.washiCanvas, 0, 0);
+
+          // First plate anchors registration; subsequent plates may carry subtle +-1px hand-registered kento shift
+          const shiftX = (useHandShift && i > 0) ? Math.round((Math.random() - 0.5) * 2) : 0;
+          const shiftY = (useHandShift && i > 0) ? Math.round((Math.random() - 0.5) * 2) : 0;
+          const inkCanvas = buildPlateInkCanvas(plate, shiftX, shiftY);
+
+          await animatePlateTransfer(snapshotCanvas, inkCanvas, plate, i, state.plates.length);
+        }
+
+        // Stamp subtle artist vermilion edition seal in bottom-right margin of the finished print
+        washiCtx.save();
+        washiCtx.fillStyle = 'rgba(200, 62, 43, 0.82)';
+        washiCtx.fillRect(CANVAS_W - 38, CANVAS_H - 42, 22, 26);
+        washiCtx.strokeStyle = '#f7f1e3';
+        washiCtx.lineWidth = 1.2;
+        washiCtx.strokeRect(CANVAS_W - 36, CANVAS_H - 40, 18, 22);
+        washiCtx.fillStyle = '#f7f1e3';
+        washiCtx.font = 'bold 11px "Noto Serif JP", serif';
+        washiCtx.textAlign = 'center';
+        washiCtx.fillText('版', CANVAS_W - 27, CANVAS_H - 25);
+        washiCtx.restore();
+
+        el.barenDisc.classList.add('hidden');
+
+        // Export permanent print as high-quality JPG
+        const jpgDataUrl = el.washiCanvas.toDataURL('image/jpeg', 0.94);
+        const editionNum = state.editionCounter++;
+        const now = new Date();
+        const timestamp = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+        const printRecord = {
+          id: `print_${Date.now()}_${editionNum}`,
+          edition: editionNum,
+          title: `Edition #${editionNum}`,
+          meta: `${state.plates.length} plate${state.plates.length > 1 ? 's' : ''} • ${timestamp}`,
+          dataUrl: jpgDataUrl,
+        };
+
+        state.prints.unshift(printRecord);
+        state.lastPrintDataUrl = jpgDataUrl;
+        el.btnDownloadLatestJpg.disabled = false;
+
+        el.pressStatusText.textContent = `Edition #${editionNum} complete! Print is permanent — rework plates to pull another edition.`;
+        el.pressProgressBadge.textContent = `Edition #${editionNum} Saved`;
+
+        state.isPrinting = false;
+        el.btnApplyPrint.disabled = false;
+        el.btnQuickApply.disabled = false;
+
+        renderPrintsGallery();
+        CarvingAudio.playStampThud();
+        showToast(`Edition #${editionNum} pulled & archived permanently (${state.prints.length}/${MAX_PRINTS}).`, 'success');
+      }
+
+      /* =========================================================================
+       * JSON SAVE & RETRIEVE (CARVED PLATES) + JPG DOWNLOAD (FINISHED PRINTS)
+       * ========================================================================= */
+      function exportPlatesToJson() {
+        try {
+          const payload = {
+            app: 'HangaStudio-Ukiyoe',
+            version: 2,
+            width: CANVAS_W,
+            height: CANVAS_H,
+            exportedAt: new Date().toISOString(),
+            plates: state.plates.map(p => ({
+              name: p.name,
+              color: p.color,
+              ok: p.ok,
+              encoding: 'rle-height-8',
+              rle: encodeHeightRLE(p.height),
+            })),
+          };
+
+          const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `ukiyoe-plates-${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast(`Saved ${state.plates.length} woodblock plate(s) as JSON.`, 'success');
+        } catch (err) {
+          console.error(err);
+          showToast('Failed to export plates JSON.', 'warn');
+        }
+      }
+
+      function importPlatesFromJson(file) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(reader.result);
+            if (!data || !Array.isArray(data.plates) || data.plates.length === 0) {
+              throw new Error('Invalid plate JSON structure');
+            }
+            const loaded = data.plates.slice(0, MAX_PLATES).map((p, idx) => {
+              let heightArr;
+              if (Array.isArray(p.rle)) {
+                const isBin = p.encoding === 'rle-binary';
+                heightArr = decodeHeightRLE(p.rle, isBin);
+              } else if (Array.isArray(p.mask)) {
+                heightArr = new Uint8Array(PIXEL_COUNT);
+                for (let i = 0; i < Math.min(PIXEL_COUNT, p.mask.length); i++) {
+                  heightArr[i] = p.mask[i] ? 255 : 0;
+                }
+              } else {
+                heightArr = new Uint8Array(PIXEL_COUNT).fill(255);
+              }
+
+              return createPlate({
+                name: p.name || `Plate ${idx + 1}`,
+                color: p.color || UKIYOE_PIGMENTS[idx % UKIYOE_PIGMENTS.length].hex,
+                ok: Boolean(p.ok),
+                heightData: heightArr,
+              });
+            });
+
+            state.plates = loaded;
+            state.activePlateId = loaded[0].id;
+            switchTab('carve');
+            syncAllUI();
+            showToast(`Loaded ${loaded.length} woodblock plate(s) from JSON.`, 'success');
+          } catch (err) {
+            console.error(err);
+            showToast('Could not read JSON file. Please select a valid Hanga Studio file.', 'warn');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      function downloadJpg(dataUrl, filename) {
+        if (!dataUrl) return;
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+
+      /* =========================================================================
+       * SAMPLE MOTIF GENERATOR (4-PLATE "RED FUJI & GREAT WAVE CREST")
+       * ========================================================================= */
+      function loadSampleMotif() {
+        // Helper to draw a vector shape onto an offscreen canvas and extract raised height mask
+        function rasterizeShape(drawFn) {
+          const c = document.createElement('canvas');
+          c.width = CANVAS_W;
+          c.height = CANVAS_H;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#000';
+          ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+          drawFn(ctx);
+          const data = ctx.getImageData(0, 0, CANVAS_W, CANVAS_H).data;
+          const h = new Uint8Array(PIXEL_COUNT);
+          for (let i = 0; i < PIXEL_COUNT; i++) {
+            h[i] = data[i * 4 + 3] > 90 ? 255 : 0;
+          }
+          return h;
+        }
+
+        // Plate 1: Ochre Dawn Sky & Sun
+        const pSky = rasterizeShape(ctx => {
+          ctx.fillStyle = '#000';
+          ctx.fillRect(28, 28, CANVAS_W - 56, 290);
+          // Carve horizontal cloud bands out
+          ctx.globalCompositeOperation = 'destination-out';
+          ctx.beginPath();
+          ctx.ellipse(210, 120, 130, 18, 0, 0, Math.PI * 2);
+          ctx.ellipse(530, 165, 145, 22, 0, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Plate 2: Vermilion Red Fuji & Rising Sun
+        const pFuji = rasterizeShape(ctx => {
+          ctx.fillStyle = '#000';
+          // Rising sun disc
+          ctx.beginPath();
+          ctx.arc(540, 118, 42, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Mt. Fuji silhouette
+          ctx.beginPath();
+          ctx.moveTo(150, 390);
+          ctx.quadraticCurveTo(310, 290, 345, 175);
+          ctx.lineTo(395, 175);
+          ctx.quadraticCurveTo(435, 295, 595, 390);
+          ctx.closePath();
+          ctx.fill();
+
+          // Carve snow cap recesses near summit
+          ctx.globalCompositeOperation = 'destination-out';
+          ctx.beginPath();
+          ctx.moveTo(342, 172);
+          ctx.lineTo(398, 172);
+          ctx.lineTo(418, 232);
+          ctx.lineTo(396, 218);
+          ctx.lineTo(378, 244);
+          ctx.lineTo(362, 220);
+          ctx.lineTo(340, 238);
+          ctx.lineTo(324, 222);
+          ctx.closePath();
+          ctx.fill();
+        });
+
+        // Plate 3: Prussian Indigo Rolling Waves
+        const pWave = rasterizeShape(ctx => {
+          ctx.fillStyle = '#000';
+          ctx.beginPath();
+          ctx.moveTo(28, 360);
+          ctx.bezierCurveTo(130, 250, 240, 255, 285, 330);
+          ctx.bezierCurveTo(340, 410, 455, 330, 560, 355);
+          ctx.bezierCurveTo(630, 370, 665, 340, CANVAS_W - 28, 350);
+          ctx.lineTo(CANVAS_W - 28, CANVAS_H - 28);
+          ctx.lineTo(28, CANVAS_H - 28);
+          ctx.closePath();
+          ctx.fill();
+
+          // Carve white foam crest curls out
+          ctx.globalCompositeOperation = 'destination-out';
+          ctx.lineWidth = 10;
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = '#000';
+          for (let i = 0; i < 4; i++) {
+            ctx.beginPath();
+            ctx.arc(170 + i * 115, 425 + (i % 2) * 18, 42, Math.PI * 1.1, Math.PI * 1.85);
+            ctx.stroke();
+          }
+        });
+
+        // Plate 4: Sumi Black Keyblock Outlines & Frame
+        const pKey = rasterizeShape(ctx => {
+          ctx.strokeStyle = '#000';
+          ctx.lineWidth = 6;
+          ctx.strokeRect(28, 28, CANVAS_W - 56, CANVAS_H - 56);
+
+          // Fuji contour & ridges
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.moveTo(150, 390);
+          ctx.quadraticCurveTo(310, 290, 345, 175);
+          ctx.lineTo(395, 175);
+          ctx.quadraticCurveTo(435, 295, 595, 390);
+          ctx.stroke();
+
+          // Dramatic wave crest contour
+          ctx.lineWidth = 5.5;
+          ctx.beginPath();
+          ctx.moveTo(28, 360);
+          ctx.bezierCurveTo(130, 250, 240, 255, 285, 330);
+          ctx.bezierCurveTo(340, 410, 455, 330, 560, 355);
+          ctx.bezierCurveTo(630, 370, 665, 340, CANVAS_W - 28, 350);
+          ctx.stroke();
+
+          // Pine branch silhouette in top-left corner
+          ctx.lineWidth = 7;
+          ctx.beginPath();
+          ctx.moveTo(28, 125);
+          ctx.quadraticCurveTo(115, 115, 175, 152);
+          ctx.stroke();
+
+          ctx.fillStyle = '#000';
+          [[105, 108], [148, 128], [186, 150]].forEach(([cx, cy]) => {
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, 34, 13, -0.15, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        });
+
+        state.plates = [
+          createPlate({ name: 'Plate 1 — Ochre Sky',    color: '#d49b35', ok: true, heightData: pSky }),
+          createPlate({ name: 'Plate 2 — Vermilion Fuji', color: '#c83e2b', ok: true, heightData: pFuji }),
+          createPlate({ name: 'Plate 3 — Indigo Wave',  color: '#234457', ok: true, heightData: pWave }),
+          createPlate({ name: 'Plate 4 — Sumi Keyblock', color: '#1d1b19', ok: false, heightData: pKey }),
+        ];
+        state.activePlateId = state.plates[3].id;
+        switchTab('carve');
+        syncAllUI();
+        showToast('Loaded 4-plate "Red Fuji & Wave" sample! Notice the OK ghost silhouettes ready for registration.', 'success');
+      }
+
+      /* =========================================================================
+       * UI RENDERING (PIGMENT SWATCHES, PLATES LIST, EDITIONS GALLERY)
+       * ========================================================================= */
+      function renderPigmentSwatches() {
+        const active = getActivePlate();
+        el.pigmentSwatches.innerHTML = '';
+        UKIYOE_PIGMENTS.forEach(pigment => {
+          const btn = document.createElement('button');
+          const isSelected = active && active.color.toLowerCase() === pigment.hex.toLowerCase();
+          btn.className = `w-full aspect-square rounded-md border transition transform hover:scale-110 ${
+            isSelected ? 'ring-2 ring-sumi ring-offset-1 border-white' : 'border-black/20'
+          }`;
+          btn.style.backgroundColor = pigment.hex;
+          btn.title = pigment.name;
+          btn.addEventListener('click', () => {
+            const p = getActivePlate();
+            if (!p) return;
+            p.color = pigment.hex;
+            el.activeColorPicker.value = pigment.hex;
+            renderPigmentSwatches();
+            renderPlatesList();
+            if (state.viewMode === 'inked') renderCarvingCanvas();
+            renderGhostLayer();
+          });
+          el.pigmentSwatches.appendChild(btn);
+        });
+
+        if (active) {
+          el.activeColorPicker.value = active.color;
+        }
+      }
+
+      function renderPlateThumbnail(plate, canvasEl) {
+        const w = canvasEl.width;
+        const h = canvasEl.height;
+        const ctx = canvasEl.getContext('2d');
+        const img = ctx.createImageData(w, h);
+        const pix = img.data;
+        const rgb = hexToRgb(plate.color);
+        const src = plate.height;
+
+        for (let y = 0; y < h; y++) {
+          const sy = Math.floor((y / h) * CANVAS_H) * CANVAS_W;
+          for (let x = 0; x < w; x++) {
+            const sx = Math.floor((x / w) * CANVAS_W);
+            const p = (y * w + x) * 4;
+            if (src[sy + sx] >= INK_THRESHOLD) {
+              pix[p]     = rgb.r;
+              pix[p + 1] = rgb.g;
+              pix[p + 2] = rgb.b;
+              pix[p + 3] = 255;
+            } else {
+              pix[p]     = 239;
+              pix[p + 1] = 232;
+              pix[p + 2] = 218;
+              pix[p + 3] = 255;
+            }
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+      }
+
+      function renderPlatesList() {
+        el.plateCountLabel.textContent = `${state.plates.length} / ${MAX_PLATES}`;
+        el.btnAddPlate.disabled = state.plates.length >= MAX_PLATES;
+        el.platesList.innerHTML = '';
+
+        const active = getActivePlate();
+        if (active) {
+          el.activePlateBanner.textContent = active.name;
+        }
+
+        state.plates.forEach((plate, idx) => {
+          const isSelected = plate.id === state.activePlateId;
+          const card = document.createElement('div');
+          card.className = `rounded-xl border p-2 transition cursor-pointer flex items-center gap-2.5 ${
+            isSelected
+              ? 'bg-[#f1e9d9] border-[#9c7851] ring-1 ring-[#9c7851]/40 shadow-xs'
+              : 'bg-white/70 border-[#e2d7c3] hover:bg-[#f6efe2]'
+          }`;
+
+          // Mini carved plate preview canvas
+          const thumb = document.createElement('canvas');
+          thumb.width = 58;
+          thumb.height = 42;
+          thumb.className = 'rounded border border-[#cbbda5] shrink-0 bg-[#efe8da]';
+          renderPlateThumbnail(plate, thumb);
+
+          // Center details (editable name + print order + color swatch)
+          const info = document.createElement('div');
+          info.className = 'flex-1 min-w-0';
+
+          const nameInput = document.createElement('input');
+          nameInput.type = 'text';
+          nameInput.value = plate.name;
+          nameInput.className = 'w-full bg-transparent text-xs font-semibold text-sumi focus:outline-none focus:bg-white/80 rounded px-1 -ml-1 truncate';
+          nameInput.addEventListener('click', e => e.stopPropagation());
+          nameInput.addEventListener('change', e => {
+            plate.name = e.target.value.trim() || `Plate ${idx + 1}`;
+            if (plate.id === state.activePlateId) el.activePlateBanner.textContent = plate.name;
+          });
+
+          const metaRow = document.createElement('div');
+          metaRow.className = 'flex items-center gap-1.5 mt-0.5 text-[10px] text-[#6d6253]';
+
+          const dot = document.createElement('span');
+          dot.className = 'w-2.5 h-2.5 rounded-full border border-black/20 shrink-0';
+          dot.style.backgroundColor = plate.color;
+
+          const orderTxt = document.createElement('span');
+          orderTxt.textContent = `Pass #${idx + 1}`;
+
+          metaRow.append(dot, orderTxt);
+          info.append(nameInput, metaRow);
+
+          // Right controls: OK Hanko Stamp + Reorder + Delete
+          const actions = document.createElement('div');
+          actions.className = 'flex items-center gap-1 shrink-0';
+
+          const okBtn = document.createElement('button');
+          okBtn.className = `px-2 py-1 rounded-md text-[10px] font-bold transition hanko-stamp ${
+            plate.ok
+              ? 'bg-vermilion text-washi'
+              : 'bg-transparent text-[#8c7e6c] hover:text-vermilion'
+          }`;
+          okBtn.textContent = 'OK';
+          okBtn.title = plate.ok
+            ? 'Approved! Silhouette visible on other plates (click to unmark)'
+            : 'Mark plate as OK to project its faint silhouette onto other plates';
+          okBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            togglePlateOk(plate.id);
+          });
+
+          const moveCol = document.createElement('div');
+          moveCol.className = 'flex flex-col';
+
+          const upBtn = document.createElement('button');
+          upBtn.innerHTML = '&#9650;';
+          upBtn.className = 'text-[8px] leading-none px-1 py-0.5 text-[#75695a] hover:text-sumi disabled:opacity-25';
+          upBtn.disabled = idx === 0;
+          upBtn.title = 'Print earlier';
+          upBtn.addEventListener('click', e => { e.stopPropagation(); movePlate(plate.id, -1); });
+
+          const dnBtn = document.createElement('button');
+          dnBtn.innerHTML = '&#9660;';
+          dnBtn.className = 'text-[8px] leading-none px-1 py-0.5 text-[#75695a] hover:text-sumi disabled:opacity-25';
+          dnBtn.disabled = idx === state.plates.length - 1;
+          dnBtn.title = 'Print later';
+          dnBtn.addEventListener('click', e => { e.stopPropagation(); movePlate(plate.id, 1); });
+
+          moveCol.append(upBtn, dnBtn);
+
+          const delBtn = document.createElement('button');
+          delBtn.innerHTML = '&times;';
+          delBtn.className = 'text-sm leading-none px-1 text-[#8c7e6c] hover:text-vermilion disabled:opacity-25';
+          delBtn.disabled = state.plates.length <= 1;
+          delBtn.title = 'Delete plate';
+          delBtn.addEventListener('click', e => { e.stopPropagation(); removePlate(plate.id); });
+
+          actions.append(okBtn, moveCol, delBtn);
+          card.append(thumb, info, actions);
+
+          card.addEventListener('click', () => {
+            state.activePlateId = plate.id;
+            syncAllUI();
+          });
+
+          el.platesList.appendChild(card);
+        });
+      }
+
+      function renderPrintsGallery() {
+        el.printCountLabel.textContent = `${state.prints.length} / ${MAX_PRINTS}`;
+        el.printsEmptyState.classList.toggle('hidden', state.prints.length > 0);
+        el.printsList.innerHTML = '';
+
+        state.prints.forEach(pr => {
+          const card = document.createElement('div');
+          card.className = 'rounded-xl border border-[#dfd4c0] bg-white/80 overflow-hidden shadow-2xs hover:shadow-sm transition flex flex-col';
+
+          const imgWrap = document.createElement('div');
+          imgWrap.className = 'relative aspect-[720/520] bg-[#efe8da] cursor-pointer overflow-hidden group';
+          const img = document.createElement('img');
+          img.src = pr.dataUrl;
+          img.alt = pr.title;
+          img.className = 'w-full h-full object-cover group-hover:scale-[1.02] transition duration-300';
+          imgWrap.appendChild(img);
+
+          imgWrap.addEventListener('click', () => openPrintModal(pr));
+
+          const footer = document.createElement('div');
+          footer.className = 'p-2 flex items-center justify-between gap-1.5';
+
+          const txt = document.createElement('div');
+          txt.className = 'min-w-0';
+          txt.innerHTML = `
+            <div class="text-xs font-serif font-bold text-sumi truncate">${pr.title}</div>
+            <div class="text-[10px] text-[#736758] truncate">${pr.meta}</div>
+          `;
+
+          const btns = document.createElement('div');
+          btns.className = 'flex items-center gap-1 shrink-0';
+
+          const dlBtn = document.createElement('button');
+          dlBtn.className = 'px-2 py-1 rounded-md text-[10px] font-semibold bg-indigoInk text-washi hover:bg-[#1e3843] transition';
+          dlBtn.textContent = 'JPG';
+          dlBtn.title = `Download ${pr.title} as JPG`;
+          dlBtn.addEventListener('click', () => downloadJpg(pr.dataUrl, `hanga-${pr.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.jpg`));
+
+          const rmBtn = document.createElement('button');
+          rmBtn.className = 'px-1.5 py-1 rounded-md text-[10px] text-[#857766] hover:text-vermilion hover:bg-[#f4e8e6] transition';
+          rmBtn.innerHTML = '&times;';
+          rmBtn.title = 'Remove from gallery';
+          rmBtn.addEventListener('click', () => {
+            state.prints = state.prints.filter(x => x.id !== pr.id);
+            renderPrintsGallery();
+            showToast(`Removed ${pr.title} from archive.`, 'info');
+          });
+
+          btns.append(dlBtn, rmBtn);
+          footer.append(txt, btns);
+          card.append(imgWrap, footer);
+          el.printsList.appendChild(card);
+        });
+      }
+
+      function openPrintModal(pr) {
+        state.modalPrintId = pr.id;
+        el.modalPrintTitle.textContent = pr.title;
+        el.modalPrintMeta.textContent = `${pr.meta} • Permanent Washi Print`;
+        el.modalPrintImg.src = pr.dataUrl;
+        el.printModal.classList.remove('hidden');
+      }
+
+      function switchTab(tab) {
+        state.activeTab = tab;
+        const isCarve = tab === 'carve';
+        el.carveStagePanel.classList.toggle('hidden', !isCarve);
+        el.pressStagePanel.classList.toggle('hidden', isCarve);
+
+        el.tabCarve.className = isCarve
+          ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-sumi text-washi shadow-xs'
+          : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-[#5c5245] hover:text-sumi';
+        el.tabPress.className = !isCarve
+          ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-sumi text-washi shadow-xs'
+          : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-[#5c5245] hover:text-sumi';
+      }
+
+      function syncAllUI() {
+        renderPigmentSwatches();
+        renderPlatesList();
+        renderCarvingCanvas();
+        renderGhostLayer();
+        updateUndoButton();
+        updateTelemetryUI(false);
+      }
+
+      /* =========================================================================
+       * EVENT WIRING
+       * ========================================================================= */
+      function bindEvents() {
+        // Header toggles
+        el.btnToggleSilhouettes.addEventListener('click', () => {
+          state.showOkSilhouettes = !state.showOkSilhouettes;
+          el.silhouetteStatusText.textContent = state.showOkSilhouettes ? 'ON' : 'OFF';
+          el.btnToggleSilhouettes.className = state.showOkSilhouettes
+            ? 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigoInk text-washi hover:bg-[#1e3843] transition flex items-center gap-1.5 shadow-xs'
+            : 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#efe8da] text-[#5c5245] border border-[#d7cbb5] hover:bg-[#e5dbc8] transition flex items-center gap-1.5';
+          renderGhostLayer();
+        });
+
+        el.btnToggleHardship.addEventListener('click', () => {
+          state.hardshipMode = !state.hardshipMode;
+          el.hardshipStatusText.textContent = state.hardshipMode ? 'ON' : 'OFF';
+          el.btnToggleHardship.className = state.hardshipMode
+            ? 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#7c4d25] text-washi hover:bg-[#663e1c] transition flex items-center gap-1.5 shadow-xs'
+            : 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#efe8da] text-[#5c5245] border border-[#d7cbb5] hover:bg-[#e5dbc8] transition flex items-center gap-1.5';
+          updateTelemetryUI(false);
+          showToast(
+            state.hardshipMode
+              ? 'Horishi Physics ON: Feel grain drag, hard knots, steel edge wear, and cross-grain splintering.'
+              : 'Studio Mode ON: Smooth effortless carving without wood resistance or blade wear.',
+            'info'
+          );
+        });
+
+        el.btnToggleSound.addEventListener('click', () => {
+          state.soundEnabled = !state.soundEnabled;
+          el.iconSoundOn.classList.toggle('hidden', !state.soundEnabled);
+          el.iconSoundOff.classList.toggle('hidden', state.soundEnabled);
+          if (state.soundEnabled) {
+            CarvingAudio.ensureContext();
+            CarvingAudio.playWhetstoneStroke(0.7);
+          } else {
+            CarvingAudio.stopCarveFriction();
+          }
+        });
+
+        el.btnLoadSample.addEventListener('click', loadSampleMotif);
+        el.btnSaveJson.addEventListener('click', exportPlatesToJson);
+        el.btnLoadJson.addEventListener('click', () => el.jsonFileInput.click());
+        el.jsonFileInput.addEventListener('change', e => {
+          const file = e.target.files && e.target.files[0];
+          if (file) importPlatesFromJson(file);
+          e.target.value = '';
+        });
+
+        // Plates & Pigment controls
+        el.btnAddPlate.addEventListener('click', addNewPlate);
+        el.activeColorPicker.addEventListener('input', e => {
+          const p = getActivePlate();
+          if (!p) return;
+          p.color = e.target.value;
+          renderPigmentSwatches();
+          renderPlatesList();
+          if (state.viewMode === 'inked') renderCarvingCanvas();
+          renderGhostLayer();
+        });
+
+        // Stage tabs
+        el.tabCarve.addEventListener('click', () => switchTab('carve'));
+        el.tabPress.addEventListener('click', () => switchTab('press'));
+        el.btnBackToCarve.addEventListener('click', () => switchTab('carve'));
+        el.btnQuickApply.addEventListener('click', runSequentialWashiPrint);
+        el.btnApplyPrint.addEventListener('click', runSequentialWashiPrint);
+
+        el.btnDownloadLatestJpg.addEventListener('click', () => {
+          if (state.lastPrintDataUrl) {
+            downloadJpg(state.lastPrintDataUrl, `hanga-edition-${state.editionCounter - 1}.jpg`);
+          }
+        });
+
+        // Carving tools
+        el.btnToolCarve.addEventListener('click', () => {
+          state.tool = 'carve';
+          el.btnToolCarve.className = 'px-2.5 py-1.5 rounded-lg font-semibold bg-sumi text-washi transition';
+          el.btnToolRestore.className = 'px-2.5 py-1.5 rounded-lg font-semibold text-[#5c5245] hover:text-sumi transition';
+        });
+
+        el.btnToolRestore.addEventListener('click', () => {
+          state.tool = 'restore';
+          el.btnToolRestore.className = 'px-2.5 py-1.5 rounded-lg font-semibold bg-vermilion text-washi transition';
+          el.btnToolCarve.className = 'px-2.5 py-1.5 rounded-lg font-semibold text-[#5c5245] hover:text-sumi transition';
+        });
+
+        el.bladeBtns.forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.blade = btn.dataset.blade;
+            el.bladeBtns.forEach(b => {
+              const active = b.dataset.blade === state.blade;
+              b.className = active
+                ? 'blade-btn px-2.5 py-1.5 rounded-lg font-semibold bg-[#d8cbb4] text-sumi transition'
+                : 'blade-btn px-2.5 py-1.5 rounded-lg font-medium text-[#5c5245] hover:text-sumi transition';
+            });
+          });
+        });
+
+        el.btnViewWood.addEventListener('click', () => {
+          state.viewMode = 'wood';
+          el.btnViewWood.className = 'px-2.5 py-1.5 rounded-lg font-semibold bg-[#8c5a2b] text-washi transition';
+          el.btnViewInked.className = 'px-2.5 py-1.5 rounded-lg font-semibold text-[#5c5245] hover:text-sumi transition';
+          renderCarvingCanvas();
+        });
+
+        el.btnViewInked.addEventListener('click', () => {
+          state.viewMode = 'inked';
+          el.btnViewInked.className = 'px-2.5 py-1.5 rounded-lg font-semibold bg-indigoInk text-washi transition';
+          el.btnViewWood.className = 'px-2.5 py-1.5 rounded-lg font-semibold text-[#5c5245] hover:text-sumi transition';
+          renderCarvingCanvas();
+        });
+
+        el.toolSizeRange.addEventListener('input', e => {
+          state.toolSize = Number(e.target.value);
+          el.toolSizeVal.textContent = `${state.toolSize}px`;
+        });
+
+        // Plate bulk actions
+        el.btnUndoCarve.addEventListener('click', undoCarve);
+
+        el.btnFillSolid.addEventListener('click', () => {
+          const p = getActivePlate();
+          if (!p) return;
+          pushUndoSnapshot(p);
+          p.height.fill(255);
+          renderCarvingCanvas();
+          renderPlatesList();
+          showToast(`Reset "${p.name}" to uncut solid cherry wood.`, 'info');
+        });
+
+        el.btnCarveAll.addEventListener('click', () => {
+          const p = getActivePlate();
+          if (!p) return;
+          pushUndoSnapshot(p);
+          p.height.fill(0);
+          renderCarvingCanvas();
+          renderPlatesList();
+          showToast(`Cleared "${p.name}" completely recessed.`, 'info');
+        });
+
+        el.btnInvertPlate.addEventListener('click', () => {
+          const p = getActivePlate();
+          if (!p) return;
+          pushUndoSnapshot(p);
+          for (let i = 0; i < PIXEL_COUNT; i++) {
+            p.height[i] = p.height[i] >= INK_THRESHOLD ? 0 : 255;
+          }
+          renderCarvingCanvas();
+          renderPlatesList();
+          showToast(`Inverted protrusions & recesses on "${p.name}".`, 'info');
+        });
+
+        // Toishi Whetstone modal controls
+        el.btnOpenToishi.addEventListener('click', openToishiModal);
+        el.btnCloseToishi.addEventListener('click', closeToishiModal);
+        el.toishiModal.addEventListener('click', e => {
+          if (e.target === el.toishiModal) closeToishiModal();
+        });
+        el.btnInstantHone.addEventListener('click', () => {
+          state.sharpness = 100;
+          CarvingAudio.playWhetstoneStroke(1.1);
+          setTimeout(() => CarvingAudio.playWhetstoneStroke(1.1), 160);
+          updateTelemetryUI(false);
+          closeToishiModal();
+          showToast('Steel blade honed to 100% razor edge on the Toishi waterstone.', 'success');
+        });
+
+        // Print lightbox modal controls
+        el.btnClosePrintModal.addEventListener('click', () => el.printModal.classList.add('hidden'));
+        el.printModal.addEventListener('click', e => {
+          if (e.target === el.printModal) el.printModal.classList.add('hidden');
+        });
+        el.btnModalDownloadJpg.addEventListener('click', () => {
+          const pr = state.prints.find(x => x.id === state.modalPrintId);
+          if (pr) {
+            downloadJpg(pr.dataUrl, `hanga-${pr.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.jpg`);
+          }
+        });
+
+        // Keyboard shortcut: Ctrl/Cmd + Z for Undo
+        window.addEventListener('keydown', e => {
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && state.activeTab === 'carve') {
+            if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+            e.preventDefault();
+            undoCarve();
+          }
+        });
+      }
+
+      /* =========================================================================
+       * INITIALIZE STUDIO
+       * ========================================================================= */
+      function init() {
+        initProceduralTextures();
+        resetWashiCanvasBase();
+        bindEvents();
+
+        // Start with 1 ready-to-carve Sumi Keyblock cherry-wood plate
+        const initialPlate = createPlate({
+          name: 'Plate 1 — Sumi Black',
+          color: UKIYOE_PIGMENTS[0].hex,
+          initialHeight: 255,
+          ok: false,
+        });
+        state.plates = [initialPlate];
+        state.activePlateId = initialPlate.id;
+
+        syncAllUI();
+        renderPrintsGallery();
+        requestAnimationFrame(renderOverlayLoop);
+      }
+
+      window.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>

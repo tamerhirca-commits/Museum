@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StopMo Studio — 10 FPS Stop Motion Cartoon Maker</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overscroll-behavior: none;
+    }
+
+    /* Prevent scrolling/zooming while drawing on touch devices */
+    #drawCanvas {
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* Custom subtle scrollbar for timeline filmstrip */
+    .filmstrip-scroll::-webkit-scrollbar {
+      height: 8px;
+    }
+    .filmstrip-scroll::-webkit-scrollbar-track {
+      background: #e2e8f0;
+      border-radius: 9999px;
+    }
+    .filmstrip-scroll::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 9999px;
+    }
+    .filmstrip-scroll::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+
+    /* Film sprocket hole aesthetic */
+    .sprocket-strip {
+      background-image: radial-gradient(circle, #cbd5e1 2.5px, transparent 3px);
+      background-size: 18px 10px;
+      background-repeat: repeat-x;
+    }
+
+    /* Smooth flash animation when freezing a frame */
+    @keyframes shutterFlash {
+      0% { opacity: 0.85; }
+      100% { opacity: 0; }
+    }
+    .shutter-flash {
+      animation: shutterFlash 260ms ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col select-none">
+
+  <!-- ==================== TOP HEADER BAR ==================== -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand & Specs -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md">
+          <!-- Film clapper icon -->
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 leading-tight">StopMo Studio</h1>
+          <p class="text-xs text-slate-500 font-medium">4:3 Wide • 10 FPS • Max 10s (100 Frames)</p>
+        </div>
+      </div>
+
+      <!-- Status Pill & Top Actions -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <!-- Frame & Duration Badge -->
+        <div class="bg-slate-100 border border-slate-200 rounded-xl px-3 py-1.5 flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-700">
+          <span class="inline-block w-2 h-2 rounded-full bg-emerald-500" id="statusDot"></span>
+          <span id="frameCounterText">Frame 1 / 1</span>
+          <span class="text-slate-300">|</span>
+          <span id="durationText" class="text-indigo-600">0.1s / 10.0s</span>
+        </div>
+
+        <!-- Import JPG Button -->
+        <label for="jpgInput" class="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 active:scale-95 text-slate-700 font-semibold text-xs sm:text-sm shadow-sm transition">
+          <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span>Import JPG</span>
+        </label>
+        <input type="file" id="jpgInput" accept=".jpg,.jpeg,image/jpeg" class="hidden" />
+
+        <!-- Export AVI Button -->
+        <button id="exportAviBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold text-xs sm:text-sm shadow-md shadow-indigo-200 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>Export AVI</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN STUDIO WORKSPACE ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 flex flex-col gap-4">
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+      <!-- LEFT PANEL: TOOLS, SIZES & BASIC COLORS -->
+      <aside class="lg:col-span-3 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col gap-5">
+        <!-- Tools Section -->
+        <div>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">Tools</h2>
+          <div class="grid grid-cols-3 gap-2">
+            <!-- Marker Tool -->
+            <button type="button" data-tool="marker" class="tool-btn flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-semibold text-xs transition active:scale-95">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+              </svg>
+              <span>Marker</span>
+            </button>
+
+            <!-- Sponge Tool -->
+            <button type="button" data-tool="sponge" class="tool-btn flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border-2 border-slate-200 bg-white text-slate-600 hover:bg-slate-50 font-semibold text-xs transition active:scale-95">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect x="3" y="6" width="18" height="12" rx="4" />
+                <circle cx="8" cy="10" r="1" fill="currentColor" />
+                <circle cx="12" cy="13" r="1.2" fill="currentColor" />
+                <circle cx="16" cy="10" r="1" fill="currentColor" />
+                <circle cx="9" cy="14" r="0.8" fill="currentColor" />
+                <circle cx="15" cy="14" r="0.9" fill="currentColor" />
+              </svg>
+              <span>Sponge</span>
+            </button>
+
+            <!-- Eraser Tool -->
+            <button type="button" data-tool="eraser" class="tool-btn flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border-2 border-slate-200 bg-white text-slate-600 hover:bg-slate-50 font-semibold text-xs transition active:scale-95">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" opacity="0" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10M16.5 3.5a2.121 2.121 0 013 3L11 15l-4 1 1-4 8.5-8.5z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 19l4-4" />
+              </svg>
+              <span>Eraser</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Brush Size Section -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Size</h2>
+            <span id="sizeLabel" class="text-xs font-semibold text-slate-600">Medium (12px)</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-size="5" data-label="Small (5px)" class="size-btn py-2 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-600 transition">
+              <span class="w-2 h-2 rounded-full bg-current"></span> S
+            </button>
+            <button type="button" data-size="12" data-label="Medium (12px)" class="size-btn py-2 px-3 rounded-xl border-2 border-indigo-600 bg-indigo-50 flex items-center justify-center gap-1.5 text-xs font-semibold text-indigo-700 transition">
+              <span class="w-3.5 h-3.5 rounded-full bg-current"></span> M
+            </button>
+            <button type="button" data-size="26" data-label="Large (26px)" class="size-btn py-2 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-600 transition">
+              <span class="w-5 h-5 rounded-full bg-current"></span> L
+            </button>
+          </div>
+        </div>
+
+        <!-- Basic Colors Palette -->
+        <div>
+          <div class="flex items-center justify-between mb-2.5">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Basic Colors</h2>
+            <span id="colorNameLabel" class="text-xs font-semibold text-slate-600">Black</span>
+          </div>
+          <div id="colorPalette" class="grid grid-cols-5 gap-2.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Canvas Helpers: Undo, Redo, Onion Skin, Clear -->
+        <div class="pt-3 border-t border-slate-100 flex flex-col gap-2.5">
+          <div class="grid grid-cols-2 gap-2">
+            <button id="undoBtn" type="button" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-700 font-semibold text-xs transition active:scale-95">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
+              </svg>
+              Undo
+            </button>
+            <button id="redoBtn" type="button" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-700 font-semibold text-xs transition active:scale-95">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 10H11a8 8 0 00-8 8v2m18-10l-6 6m6-6l-6-6" />
+              </svg>
+              Redo
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <!-- Onion Skin Toggle -->
+            <button id="onionBtn" type="button" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-semibold text-xs transition active:scale-95" title="Show faint ghost of previous frame">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3c4.97 0 9 4.03 9 9s-4.03 9-9 9-9-4.03-9-9 4.03-9 9-9z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 7a5 5 0 100 10 5 5 0 000-10z" />
+              </svg>
+              <span>Onion: Off</span>
+            </button>
+
+            <!-- Clear Current Frame -->
+            <button id="clearFrameBtn" type="button" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold text-xs transition active:scale-95">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+              Clear
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT/CENTER PANEL: 4:3 WIDE CANVAS & ACTION CONTROLS -->
+      <section class="lg:col-span-9 flex flex-col gap-3">
+
+        <!-- Canvas Stage Container -->
+        <div class="bg-slate-200/80 p-2 sm:p-4 rounded-2xl border border-slate-300/80 shadow-inner flex flex-col items-center justify-center">
+          <!-- Strict 4:3 Wide Aspect Ratio Wrapper -->
+          <div id="canvasWrapper" class="relative w-full max-w-[800px] aspect-[4/3] bg-white rounded-xl shadow-lg overflow-hidden ring-1 ring-slate-900/10">
+            <!-- Main Drawing Canvas (Internal resolution 800x600 = 4:3 wide) -->
+            <canvas id="drawCanvas" width="800" height="600" class="w-full h-full block"></canvas>
+
+            <!-- Onion Skin Ghost Overlay (non-interactive) -->
+            <canvas id="onionCanvas" width="800" height="600" class="w-full h-full block absolute inset-0 pointer-events-none opacity-25 hidden"></canvas>
+
+            <!-- Shutter Flash Overlay when freezing a scene -->
+            <div id="shutterOverlay" class="absolute inset-0 bg-white pointer-events-none opacity-0"></div>
+
+            <!-- Playing Indicator Badge -->
+            <div id="playingBadge" class="hidden absolute top-3 left-3 bg-slate-900/80 backdrop-blur text-white text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-2 shadow">
+              <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+              <span id="playingBadgeText">Playing • 10 FPS</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Primary Action Controls Bar -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+          <!-- Playback Controls -->
+          <div class="flex items-center gap-2">
+            <button id="playBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-semibold text-sm shadow-sm transition">
+              <svg id="playIcon" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+              <svg id="pauseIcon" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+              </svg>
+              <span id="playBtnText">Play (10 FPS)</span>
+            </button>
+
+            <button id="prevFrameBtn" type="button" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition active:scale-95" title="Previous Frame">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+            <button id="nextFrameBtn" type="button" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition active:scale-95" title="Next Frame">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Core Stop-Motion Action: Freeze & Copy to Next Scene -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="blankNextBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-semibold text-xs sm:text-sm transition" title="Freeze current scene and start a blank next scene">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              <span>New Blank Scene</span>
+            </button>
+
+            <button id="freezeNextBtn" type="button" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 active:scale-95 text-white font-bold text-sm shadow-md shadow-emerald-200 transition">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              <span>Freeze &amp; Next Scene</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== BOTTOM FILMSTRIP TIMELINE ==================== -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-4 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Scene Timeline</h2>
+          <span class="text-xs text-slate-400">(Click any scene to edit • Max 100 scenes = 10s)</span>
+        </div>
+        <!-- Capacity Progress Bar -->
+        <div class="flex items-center gap-2.5 w-full sm:w-56">
+          <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div id="capacityBar" class="h-full bg-indigo-500 rounded-full transition-all duration-300" style="width: 1%;"></div>
+          </div>
+          <span id="capacityLabel" class="text-xs font-bold text-slate-600 whitespace-nowrap">1 / 100</span>
+        </div>
+      </div>
+
+      <!-- Filmstrip Reel -->
+      <div class="bg-slate-900/5 px-3 py-2">
+        <div class="sprocket-strip h-2.5 w-full mb-2 opacity-60"></div>
+        <div id="timelineStrip" class="filmstrip-scroll flex items-center gap-3 overflow-x-auto pb-2 min-h-[104px]">
+          <!-- Frame thumbnails rendered here -->
+        </div>
+        <div class="sprocket-strip h-2.5 w-full mt-1 opacity-60"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== EXPORT PROGRESS MODAL ==================== -->
+  <div id="exportModal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 flex flex-col gap-4 border border-slate-200">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center">
+          <svg class="w-6 h-6 animate-spin" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+          </svg>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Encoding AVI Cartoon...</h3>
+          <p id="exportStatusText" class="text-xs text-slate-500">Packaging 10 FPS MJPEG frames into RIFF AVI</p>
+        </div>
+      </div>
+      <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+        <div id="exportProgressBar" class="h-full bg-indigo-600 rounded-full transition-all duration-150" style="width: 0%;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT APPLICATION ==================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      /* =====================================================================
+       * 1. CONFIGURATION & CONSTANTS
+       * ===================================================================== */
+      const CANVAS_WIDTH = 800;     // 4:3 Wide aspect ratio
+      const CANVAS_HEIGHT = 600;
+      const FPS = 10;               // 10 frames per second
+      const MAX_SECONDS = 10;       // Max video duration: 10 seconds
+      const MAX_FRAMES = FPS * MAX_SECONDS; // 100 frames max
+      const MAX_UNDO_STEPS = 25;
+
+      // Basic cartoon color palette
+      const BASIC_COLORS = [
+        { name: 'Black',  hex: '#111827' },
+        { name: 'White',  hex: '#FFFFFF' },
+        { name: 'Red',    hex: '#EF4444' },
+        { name: 'Orange', hex: '#F97316' },
+        { name: 'Yellow', hex: '#FACC15' },
+        { name: 'Green',  hex: '#22C55E' },
+        { name: 'Blue',   hex: '#3B82F6' },
+        { name: 'Purple', hex: '#A855F7' },
+        { name: 'Pink',   hex: '#EC4899' },
+        { name: 'Brown',  hex: '#92400E' }
+      ];
+
+      /* =====================================================================
+       * 2. APPLICATION STATE
+       * ===================================================================== */
+      const state = {
+        frames: [],           // Array of dataURLs (image/jpeg or image/png) representing each frozen/active scene
+        currentIndex: 0,      // Currently selected frame index
+        tool: 'marker',       // 'marker' | 'sponge' | 'eraser'
+        color: BASIC_COLORS[0].hex,
+        colorName: BASIC_COLORS[0].name,
+        brushSize: 12,
+        isDrawing: false,
+        lastX: 0,
+        lastY: 0,
+        onionSkin: false,
+        isPlaying: false,
+        playTimer: null,
+        undoStack: [],        // Undo history for the current frame
+        redoStack: []         // Redo history for the current frame
+      };
+
+      /* =====================================================================
+       * 3. DOM REFERENCES
+       * ===================================================================== */
+      const drawCanvas = document.getElementById('drawCanvas');
+      const ctx = drawCanvas.getContext('2d', { willReadFrequently: true });
+      const onionCanvas = document.getElementById('onionCanvas');
+      const onionCtx = onionCanvas.getContext('2d');
+
+      const shutterOverlay = document.getElementById('shutterOverlay');
+      const playingBadge = document.getElementById('playingBadge');
+      const playingBadgeText = document.getElementById('playingBadgeText');
+
+      const frameCounterText = document.getElementById('frameCounterText');
+      const durationText = document.getElementById('durationText');
+      const capacityBar = document.getElementById('capacityBar');
+      const capacityLabel = document.getElementById('capacityLabel');
+      const timelineStrip = document.getElementById('timelineStrip');
+
+      const colorPaletteEl = document.getElementById('colorPalette');
+      const colorNameLabel = document.getElementById('colorNameLabel');
+      const sizeLabel = document.getElementById('sizeLabel');
+
+      const toolButtons = document.querySelectorAll('.tool-btn');
+      const sizeButtons = document.querySelectorAll('.size-btn');
+
+      const undoBtn = document.getElementById('undoBtn');
+      const redoBtn = document.getElementById('redoBtn');
+      const onionBtn = document.getElementById('onionBtn');
+      const clearFrameBtn = document.getElementById('clearFrameBtn');
+
+      const playBtn = document.getElementById('playBtn');
+      const playIcon = document.getElementById('playIcon');
+      const pauseIcon = document.getElementById('pauseIcon');
+      const playBtnText = document.getElementById('playBtnText');
+      const prevFrameBtn = document.getElementById('prevFrameBtn');
+      const nextFrameBtn = document.getElementById('nextFrameBtn');
+
+      const freezeNextBtn = document.getElementById('freezeNextBtn');
+      const blankNextBtn = document.getElementById('blankNextBtn');
+      const jpgInput = document.getElementById('jpgInput');
+      const exportAviBtn = document.getElementById('exportAviBtn');
+
+      const exportModal = document.getElementById('exportModal');
+      const exportProgressBar = document.getElementById('exportProgressBar');
+      const exportStatusText = document.getElementById('exportStatusText');
+      const toastContainer = document.getElementById('toastContainer');
+
+      /* =====================================================================
+       * 4. UTILITY: TOAST NOTIFICATIONS (NO alert() / confirm())
+       * ===================================================================== */
+      function showToast(message, type = 'info') {
+        const colors = {
+          info: 'bg-slate-900 text-white',
+          success: 'bg-emerald-600 text-white',
+          warning: 'bg-amber-500 text-white',
+          error: 'bg-rose-600 text-white'
+        };
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+        toast.textContent = message;
+        toastContainer.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 2800);
+      }
+
+      /* =====================================================================
+       * 5. CANVAS INITIALIZATION & FRAME HELPERS
+       * ===================================================================== */
+      function fillWhiteBackground() {
+        ctx.save();
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+        ctx.restore();
+      }
+
+      function captureCanvasDataURL() {
+        return drawCanvas.toDataURL('image/png');
+      }
+
+      function loadImageToCanvas(dataURL, targetCtx = ctx, callback = null) {
+        const img = new Image();
+        img.onload = () => {
+          targetCtx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+          targetCtx.drawImage(img, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+          if (callback) callback();
+        };
+        img.src = dataURL;
+      }
+
+      function saveCurrentFrameToState() {
+        state.frames[state.currentIndex] = captureCanvasDataURL();
+        updateThumbnailAt(state.currentIndex);
+      }
+
+      function pushUndoSnapshot() {
+        const snap = captureCanvasDataURL();
+        state.undoStack.push(snap);
+        if (state.undoStack.length > MAX_UNDO_STEPS) {
+          state.undoStack.shift();
+        }
+        state.redoStack = [];
+        updateUndoRedoButtons();
+      }
+
+      function resetUndoHistoryForCurrentFrame() {
+        state.undoStack = [captureCanvasDataURL()];
+        state.redoStack = [];
+        updateUndoRedoButtons();
+      }
+
+      function updateUndoRedoButtons() {
+        undoBtn.disabled = state.undoStack.length <= 1 || state.isPlaying;
+        redoBtn.disabled = state.redoStack.length === 0 || state.isPlaying;
+      }
+
+      function updateOnionSkinOverlay() {
+        if (!state.onionSkin || state.currentIndex === 0 || state.isPlaying) {
+          onionCanvas.classList.add('hidden');
+          return;
+        }
+        const prevFrameURL = state.frames[state.currentIndex - 1];
+        if (!prevFrameURL) {
+          onionCanvas.classList.add('hidden');
+          return;
+        }
+        onionCanvas.classList.remove('hidden');
+        loadImageToCanvas(prevFrameURL, onionCtx);
+      }
+
+      function triggerShutterFlash() {
+        shutterOverlay.classList.remove('shutter-flash');
+        void shutterOverlay.offsetWidth; // trigger reflow
+        shutterOverlay.classList.add('shutter-flash');
+      }
+
+      /* =====================================================================
+       * 6. DRAWING ENGINE (MARKER, SPONGE, ERASER)
+       * ===================================================================== */
+      function getCanvasPoint(e) {
+        const rect = drawCanvas.getBoundingClientRect();
+        const scaleX = CANVAS_WIDTH / rect.width;
+        const scaleY = CANVAS_HEIGHT / rect.height;
+        return {
+          x: (e.clientX - rect.left) * scaleX,
+          y: (e.clientY - rect.top) * scaleY
+        };
+      }
+
+      /**
+       * Draws a textured sponge dab at (x, y) using clustered semi-transparent
+       * organic pores so it feels like a real craft sponge!
+       */
+      function drawSpongeDab(x, y) {
+        const radius = state.brushSize * 1.45;
+        const dabCount = Math.max(18, Math.floor(radius * 2.2));
+        ctx.save();
+        ctx.fillStyle = state.color;
+
+        for (let i = 0; i < dabCount; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          // Square root distribution spreads pores naturally across the circle
+          const dist = Math.sqrt(Math.random()) * radius;
+          const px = x + Math.cos(angle) * dist;
+          const py = y + Math.sin(angle) * dist;
+          const dotRadius = Math.max(1.2, Math.random() * (state.brushSize * 0.24));
+
+          ctx.globalAlpha = 0.14 + Math.random() * 0.24;
+          ctx.beginPath();
+          ctx.arc(px, py, dotRadius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      /**
+       * Interpolates sponge dabs smoothly between two points.
+       */
+      function drawSpongeStroke(x0, y0, x1, y1) {
+        const dx = x1 - x0;
+        const dy = y1 - y0;
+        const dist = Math.hypot(dx, dy);
+        const step = Math.max(3, state.brushSize * 0.35);
+
+        if (dist < step) {
+          drawSpongeDab(x1, y1);
+          return;
+        }
+        const steps = Math.ceil(dist / step);
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          drawSpongeDab(x0 + dx * t, y0 + dy * t);
+        }
+      }
+
+      /**
+       * Draws a crisp marker or eraser stroke between two points.
+       */
+      function drawSmoothLine(x0, y0, x1, y1, isEraser) {
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = isEraser ? '#FFFFFF' : state.color;
+        ctx.lineWidth = isEraser ? state.brushSize * 1.6 : state.brushSize;
+        ctx.globalAlpha = 1.0;
+
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function handlePointerDown(e) {
+        if (state.isPlaying) {
+          stopPlayback();
+        }
+        drawCanvas.setPointerCapture(e.pointerId);
+        const pt = getCanvasPoint(e);
+        state.isDrawing = true;
+        state.lastX = pt.x;
+        state.lastY = pt.y;
+
+        if (state.tool === 'sponge') {
+          drawSpongeDab(pt.x, pt.y);
+        } else {
+          // Single tap dot for marker or eraser
+          drawSmoothLine(pt.x, pt.y, pt.x + 0.01, pt.y + 0.01, state.tool === 'eraser');
+        }
+      }
+
+      function handlePointerMove(e) {
+        if (!state.isDrawing) return;
+        const pt = getCanvasPoint(e);
+
+        if (state.tool === 'sponge') {
+          drawSpongeStroke(state.lastX, state.lastY, pt.x, pt.y);
+        } else {
+          drawSmoothLine(state.lastX, state.lastY, pt.x, pt.y, state.tool === 'eraser');
+        }
+
+        state.lastX = pt.x;
+        state.lastY = pt.y;
+      }
+
+      function handlePointerUp(e) {
+        if (!state.isDrawing) return;
+        state.isDrawing = false;
+        if (drawCanvas.hasPointerCapture(e.pointerId)) {
+          drawCanvas.releasePointerCapture(e.pointerId);
+        }
+        saveCurrentFrameToState();
+        pushUndoSnapshot();
+      }
+
+      drawCanvas.addEventListener('pointerdown', handlePointerDown);
+      drawCanvas.addEventListener('pointermove', handlePointerMove);
+      drawCanvas.addEventListener('pointerup', handlePointerUp);
+      drawCanvas.addEventListener('pointercancel', handlePointerUp);
+
+      /* =====================================================================
+       * 7. STOP-MOTION SCENE MANAGEMENT (FREEZE, COPY, NAVIGATE, DELETE)
+       * ===================================================================== */
+      function selectFrame(index) {
+        if (index < 0 || index >= state.frames.length) return;
+        state.currentIndex = index;
+        loadImageToCanvas(state.frames[index], ctx, () => {
+          resetUndoHistoryForCurrentFrame();
+          updateOnionSkinOverlay();
+        });
+        updateHeaderStats();
+        renderTimeline();
+      }
+
+      function freezeAndNextScene(copyPrevious = true) {
+        if (state.isPlaying) stopPlayback();
+
+        // Always save latest strokes on current scene first
+        saveCurrentFrameToState();
+
+        if (state.frames.length >= MAX_FRAMES) {
+          showToast(`Maximum limit reached: ${MAX_FRAMES} frames (${MAX_SECONDS}s at ${FPS} FPS).`, 'warning');
+          return;
+        }
+
+        triggerShutterFlash();
+
+        let nextDataURL;
+        if (copyPrevious) {
+          // Copy the frozen current scene to the next scene
+          nextDataURL = state.frames[state.currentIndex];
+        } else {
+          // Create a fresh white canvas
+          const tempCanvas = document.createElement('canvas');
+          tempCanvas.width = CANVAS_WIDTH;
+          tempCanvas.height = CANVAS_HEIGHT;
+          const tctx = tempCanvas.getContext('2d');
+          tctx.fillStyle = '#FFFFFF';
+          tctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+          nextDataURL = tempCanvas.toDataURL('image/png');
+        }
+
+        // Insert directly after the current frame
+        const insertAt = state.currentIndex + 1;
+        state.frames.splice(insertAt, 0, nextDataURL);
+        state.currentIndex = insertAt;
+
+        loadImageToCanvas(nextDataURL, ctx, () => {
+          resetUndoHistoryForCurrentFrame();
+          updateOnionSkinOverlay();
+        });
+
+        updateHeaderStats();
+        renderTimeline(true);
+
+        showToast(
+          copyPrevious
+            ? `Scene #${insertAt} frozen! Now editing Scene #${insertAt + 1} (copied).`
+            : `Scene #${insertAt} frozen! Started blank Scene #${insertAt + 1}.`,
+          'success'
+        );
+      }
+
+      function deleteFrame(index) {
+        if (state.isPlaying) stopPlayback();
+
+        if (state.frames.length <= 1) {
+          // If only 1 frame exists, clear it instead of deleting
+          fillWhiteBackground();
+          saveCurrentFrameToState();
+          pushUndoSnapshot();
+          showToast('Cleared Scene #1 (at least 1 scene is required).', 'info');
+          return;
+        }
+
+        state.frames.splice(index, 1);
+        if (state.currentIndex >= state.frames.length) {
+          state.currentIndex = state.frames.length - 1;
+        }
+        selectFrame(state.currentIndex);
+        showToast(`Deleted Scene #${index + 1}.`, 'info');
+      }
+
+      /* =====================================================================
+       * 8. PLAYBACK PREVIEW (10 FPS)
+       * ===================================================================== */
+      function startPlayback() {
+        if (state.frames.length < 2) {
+          showToast('Freeze at least 2 scenes to preview animation!', 'warning');
+          return;
+        }
+        saveCurrentFrameToState();
+        state.isPlaying = true;
+        onionCanvas.classList.add('hidden');
+        playingBadge.classList.remove('hidden');
+        playIcon.classList.add('hidden');
+        pauseIcon.classList.remove('hidden');
+        playBtnText.textContent = 'Stop';
+        updateUndoRedoButtons();
+
+        let playIdx = 0;
+        const renderPlayFrame = () => {
+          if (!state.isPlaying) return;
+          state.currentIndex = playIdx;
+          loadImageToCanvas(state.frames[playIdx], ctx);
+          playingBadgeText.textContent = `Playing • Scene ${playIdx + 1}/${state.frames.length} • 10 FPS`;
+          updateHeaderStats();
+          highlightActiveThumbnail(playIdx);
+          playIdx = (playIdx + 1) % state.frames.length;
+        };
+
+        renderPlayFrame();
+        state.playTimer = setInterval(renderPlayFrame, 1000 / FPS);
+      }
+
+      function stopPlayback() {
+        if (!state.isPlaying) return;
+        clearInterval(state.playTimer);
+        state.playTimer = null;
+        state.isPlaying = false;
+        playingBadge.classList.add('hidden');
+        playIcon.classList.remove('hidden');
+        pauseIcon.classList.add('hidden');
+        playBtnText.textContent = 'Play (10 FPS)';
+        selectFrame(state.currentIndex);
+        updateUndoRedoButtons();
+      }
+
+      /* =====================================================================
+       * 9. IMPORT JPG IMAGE ONTO CURRENT CANVAS
+       * ===================================================================== */
+      jpgInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        const isJpg = file.type === 'image/jpeg' || /\.(jpe?g)$/i.test(file.name);
+        if (!isJpg) {
+          showToast('Please select a valid .jpg or .jpeg image.', 'error');
+          jpgInput.value = '';
+          return;
+        }
+
+        if (state.isPlaying) stopPlayback();
+
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+          const img = new Image();
+          img.onload = () => {
+            // Fit JPG cleanly into the 4:3 (800x600) canvas (centered, preserving aspect ratio on white)
+            fillWhiteBackground();
+            const scale = Math.min(CANVAS_WIDTH / img.width, CANVAS_HEIGHT / img.height);
+            const drawW = img.width * scale;
+            const drawH = img.height * scale;
+            const offsetX = (CANVAS_WIDTH - drawW) / 2;
+            const offsetY = (CANVAS_HEIGHT - drawH) / 2;
+
+            ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+            saveCurrentFrameToState();
+            pushUndoSnapshot();
+            showToast(`Imported "${file.name}" into Scene #${state.currentIndex + 1}!`, 'success');
+          };
+          img.onerror = () => {
+            showToast('Could not read the JPG image.', 'error');
+          };
+          img.src = evt.target.result;
+        };
+        reader.readAsDataURL(file);
+        jpgInput.value = '';
+      });
+
+      /* =====================================================================
+       * 10. PURE JAVASCRIPT RIFF AVI (MJPEG) VIDEO ENCODER
+       * Generates a genuine, spec-compliant .avi file at 10 FPS!
+       * ===================================================================== */
+
+      /**
+       * Converts a dataURL image into raw JPEG Uint8Array bytes at 800x600.
+       */
+      function frameDataURLToJpegBytes(dataURL, quality = 0.88) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => {
+            const temp = document.createElement('canvas');
+            temp.width = CANVAS_WIDTH;
+            temp.height = CANVAS_HEIGHT;
+            const tctx = temp.getContext('2d');
+            tctx.fillStyle = '#FFFFFF';
+            tctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+            tctx.drawImage(img, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+            temp.toBlob((blob) => {
+              if (!blob) return reject(new Error('Failed to encode JPEG frame'));
+              blob.arrayBuffer().then((buf) => resolve(new Uint8Array(buf))).catch(reject);
+            }, 'image/jpeg', quality);
+          };
+          img.onerror = () => reject(new Error('Failed to load frame image'));
+          img.src = dataURL;
+        });
+      }
+
+      /**
+       * Packs an array of JPEG Uint8Arrays into a standard RIFF AVI (MJPEG) binary Blob.
+       */
+      function buildMjpegAviBlob(jpegFrames, width, height, fps) {
+        const numFrames = jpegFrames.length;
+        let maxFrameSize = 0;
+        let moviDataSize = 0;
+
+        for (let i = 0; i < numFrames; i++) {
+          const len = jpegFrames[i].length;
+          if (len > maxFrameSize) maxFrameSize = len;
+          // Each frame chunk: '00dc' (4) + size (4) + data (len) + optional 1 pad byte for even alignment
+          const paddedLen = len + (len % 2);
+          moviDataSize += 8 + paddedLen;
+        }
+
+        // Fixed header sizes
+        const avihSize = 56;
+        const strhSize = 56;
+        const strfSize = 40;
+        const strlListSize = 4 + (8 + strhSize) + (8 + strfSize); // 'strl' + strh chunk + strf chunk = 116
+        const hdrlListSize = 4 + (8 + avihSize) + (8 + strlListSize); // 'hdrl' + avih chunk + strl list = 192
+        const moviListSize = 4 + moviDataSize; // 'movi' + all 00dc chunks
+        const idx1DataSize = numFrames * 16;   // 16 bytes per index entry
+
+        // Total RIFF payload size = 'AVI ' (4) + hdrl list + movi list + idx1 chunk
+        const riffPayloadSize = 4 + (8 + hdrlListSize) + (8 + moviListSize) + (8 + idx1DataSize);
+        const totalFileSize = 8 + riffPayloadSize;
+
+        const buffer = new ArrayBuffer(totalFileSize);
+        const view = new DataView(buffer);
+        const bytes = new Uint8Array(buffer);
+        let offset = 0;
+
+        function writeFourCC(str) {
+          for (let i = 0; i < 4; i++) {
+            view.setUint8(offset++, str.charCodeAt(i));
+          }
+        }
+        function writeUint32(val) {
+          view.setUint32(offset, val >>> 0, true);
+          offset += 4;
+        }
+        function writeInt32(val) {
+          view.setInt32(offset, val | 0, true);
+          offset += 4;
+        }
+        function writeUint16(val) {
+          view.setUint16(offset, val & 0xFFFF, true);
+          offset += 2;
+        }
+
+        // 1. RIFF Header
+        writeFourCC('RIFF');
+        writeUint32(riffPayloadSize);
+        writeFourCC('AVI ');
+
+        // 2. LIST 'hdrl'
+        writeFourCC('LIST');
+        writeUint32(hdrlListSize);
+        writeFourCC('hdrl');
+
+        // 2a. 'avih' (Main AVI Header - 56 bytes)
+        writeFourCC('avih');
+        writeUint32(avihSize);
+        writeUint32(Math.round(1000000 / fps)); // dwMicroSecPerFrame (100000 for 10 FPS)
+        writeUint32(maxFrameSize * fps);        // dwMaxBytesPerSec
+        writeUint32(0);                         // dwPaddingGranularity
+        writeUint32(0x10);                      // dwFlags (AVIF_HASINDEX)
+        writeUint32(numFrames);                 // dwTotalFrames
+        writeUint32(0);                         // dwInitialFrames
+        writeUint32(1);                         // dwStreams
+        writeUint32(maxFrameSize);              // dwSuggestedBufferSize
+        writeUint32(width);                     // dwWidth
+        writeUint32(height);                    // dwHeight
+        writeUint32(0); writeUint32(0); writeUint32(0); writeUint32(0); // dwReserved[4]
+
+        // 2b. LIST 'strl'
+        writeFourCC('LIST');
+        writeUint32(strlListSize);
+        writeFourCC('strl');
+
+        // 2b-i. 'strh' (Stream Header - 56 bytes)
+        writeFourCC('strh');
+        writeUint32(strhSize);
+        writeFourCC('vids');                    // fccType
+        writeFourCC('MJPG');                    // fccHandler
+        writeUint32(0);                         // dwFlags
+        writeUint16(0);                         // wPriority
+        writeUint16(0);                         // wLanguage
+        writeUint32(0);                         // dwInitialFrames
+        writeUint32(1);                         // dwScale
+        writeUint32(fps);                       // dwRate (10 FPS)
+        writeUint32(0);                         // dwStart
+        writeUint32(numFrames);                 // dwLength
+        writeUint32(maxFrameSize);              // dwSuggestedBufferSize
+        writeUint32(0xFFFFFFFF);                // dwQuality (default)
+        writeUint32(0);                         // dwSampleSize
+        writeUint16(0); writeUint16(0);         // rcFrame.left, top
+        writeUint16(width); writeUint16(height);// rcFrame.right, bottom
+
+        // 2b-ii. 'strf' (BITMAPINFOHEADER - 40 bytes)
+        writeFourCC('strf');
+        writeUint32(strfSize);
+        writeUint32(40);                        // biSize
+        writeInt32(width);                      // biWidth
+        writeInt32(height);                     // biHeight
+        writeUint16(1);                         // biPlanes
+        writeUint16(24);                        // biBitCount
+        writeFourCC('MJPG');                    // biCompression
+        writeUint32(width * height * 3);        // biSizeImage
+        writeInt32(0);                          // biXPelsPerMeter
+        writeInt32(0);                          // biYPelsPerMeter
+        writeUint32(0);                         // biClrUsed
+        writeUint32(0);                         // biClrImportant
+
+        // 3. LIST 'movi'
+        writeFourCC('LIST');
+        writeUint32(moviListSize);
+        writeFourCC('movi');
+
+        // Track chunk offsets relative to 'movi' FourCC (first chunk starts at 4)
+        const indexOffsets = [];
+        let relOffset = 4;
+
+        for (let i = 0; i < numFrames; i++) {
+          const frame = jpegFrames[i];
+          indexOffsets.push({ offset: relOffset, size: frame.length });
+
+          writeFourCC('00dc');
+          writeUint32(frame.length);
+          bytes.set(frame, offset);
+          offset += frame.length;
+
+          if (frame.length % 2 === 1) {
+            view.setUint8(offset++, 0); // RIFF word-alignment padding byte
+            relOffset += 8 + frame.length + 1;
+          } else {
+            relOffset += 8 + frame.length;
+          }
+        }
+
+        // 4. 'idx1' (AVI Old Index for seeking & universal player compatibility)
+        writeFourCC('idx1');
+        writeUint32(idx1DataSize);
+
+        for (let i = 0; i < numFrames; i++) {
+          writeFourCC('00dc');                  // ckid
+          writeUint32(0x10);                    // dwFlags (AVIIF_KEYFRAME)
+          writeUint32(indexOffsets[i].offset);  // dwChunkOffset
+          writeUint32(indexOffsets[i].size);    // dwChunkLength
+        }
+
+        return new Blob([buffer], { type: 'video/x-msvideo' });
+      }
+
+      async function handleExportAVI() {
+        if (state.isPlaying) stopPlayback();
+        saveCurrentFrameToState();
+
+        if (state.frames.length === 0) {
+          showToast('Draw at least one scene before exporting.', 'warning');
+          return;
+        }
+
+        try {
+          exportModal.classList.remove('hidden');
+          exportModal.classList.add('flex');
+          exportProgressBar.style.width = '5%';
+          exportStatusText.textContent = `Preparing ${state.frames.length} scenes at ${FPS} FPS...`;
+
+          const jpegFrames = [];
+          for (let i = 0; i < state.frames.length; i++) {
+            const jpegBytes = await frameDataURLToJpegBytes(state.frames[i], 0.88);
+            jpegFrames.push(jpegBytes);
+            const pct = Math.round(((i + 1) / state.frames.length) * 85);
+            exportProgressBar.style.width = `${pct}%`;
+            exportStatusText.textContent = `Encoding Scene ${i + 1} of ${state.frames.length}...`;
+          }
+
+          exportStatusText.textContent = 'Building RIFF AVI container...';
+          exportProgressBar.style.width = '95%';
+
+          const aviBlob = buildMjpegAviBlob(jpegFrames, CANVAS_WIDTH, CANVAS_HEIGHT, FPS);
+          exportProgressBar.style.width = '100%';
+
+          // Trigger download
+          const url = URL.createObjectURL(aviBlob);
+          const link = document.createElement('a');
+          const timestamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+          link.href = url;
+          link.download = `stopmo-cartoon-${timestamp}.avi`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+          setTimeout(() => {
+            exportModal.classList.add('hidden');
+            exportModal.classList.remove('flex');
+            showToast(`Exported ${(state.frames.length / FPS).toFixed(1)}s AVI cartoon (${state.frames.length} frames)!`, 'success');
+          }, 350);
+        } catch (err) {
+          console.error('AVI Export Error:', err);
+          exportModal.classList.add('hidden');
+          exportModal.classList.remove('flex');
+          showToast('Export failed. Please try again.', 'error');
+        }
+      }
+
+      /* =====================================================================
+       * 11. UI RENDERING (PALETTE, TIMELINE, STATS)
+       * ===================================================================== */
+      function renderColorPalette() {
+        colorPaletteEl.innerHTML = '';
+        BASIC_COLORS.forEach((c) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.title = c.name;
+          btn.setAttribute('aria-label', c.name);
+          const isSelected = state.color === c.hex;
+          btn.className = `w-full aspect-square rounded-xl transition active:scale-90 flex items-center justify-center ${
+            isSelected
+              ? 'ring-2 ring-offset-2 ring-indigo-600 scale-105 shadow-md'
+              : 'ring-1 ring-slate-300 hover:scale-105'
+          }`;
+          btn.style.backgroundColor = c.hex;
+
+          if (isSelected) {
+            const checkColor = c.hex === '#FFFFFF' || c.hex === '#FACC15' ? 'text-slate-900' : 'text-white';
+            btn.innerHTML = `<svg class="w-4 h-4 ${checkColor}" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`;
+          }
+
+          btn.addEventListener('click', () => {
+            state.color = c.hex;
+            state.colorName = c.name;
+            colorNameLabel.textContent = c.name;
+            // If user picks a color while on eraser, smoothly switch back to marker
+            if (state.tool === 'eraser') {
+              setActiveTool('marker');
+            }
+            renderColorPalette();
+          });
+
+          colorPaletteEl.appendChild(btn);
+        });
+      }
+
+      function setActiveTool(toolName) {
+        state.tool = toolName;
+        toolButtons.forEach((btn) => {
+          const active = btn.dataset.tool === toolName;
+          if (active) {
+            btn.classList.remove('border-slate-200', 'bg-white', 'text-slate-600');
+            btn.classList.add('border-indigo-600', 'bg-indigo-50', 'text-indigo-700');
+          } else {
+            btn.classList.remove('border-indigo-600', 'bg-indigo-50', 'text-indigo-700');
+            btn.classList.add('border-slate-200', 'bg-white', 'text-slate-600');
+          }
+        });
+      }
+
+      function updateHeaderStats() {
+        const total = state.frames.length;
+        const duration = (total / FPS).toFixed(1);
+        frameCounterText.textContent = `Scene ${state.currentIndex + 1} / ${total}`;
+        durationText.textContent = `${duration}s / ${MAX_SECONDS}.0s`;
+        capacityLabel.textContent = `${total} / ${MAX_FRAMES}`;
+        capacityBar.style.width = `${Math.min(100, (total / MAX_FRAMES) * 100)}%`;
+
+        if (total >= MAX_FRAMES) {
+          capacityBar.classList.remove('bg-indigo-500');
+          capacityBar.classList.add('bg-amber-500');
+        } else {
+          capacityBar.classList.remove('bg-amber-500');
+          capacityBar.classList.add('bg-indigo-500');
+        }
+      }
+
+      function updateThumbnailAt(index) {
+        const imgEl = timelineStrip.querySelector(`img[data-frame-img="${index}"]`);
+        if (imgEl && state.frames[index]) {
+          imgEl.src = state.frames[index];
+        }
+      }
+
+      function highlightActiveThumbnail(activeIdx) {
+        const cards = timelineStrip.querySelectorAll('[data-frame-card]');
+        cards.forEach((card) => {
+          const idx = Number(card.dataset.frameCard);
+          if (idx === activeIdx) {
+            card.classList.add('ring-2', 'ring-indigo-600', 'bg-indigo-50');
+            card.classList.remove('ring-1', 'ring-slate-300', 'bg-white');
+          } else {
+            card.classList.remove('ring-2', 'ring-indigo-600', 'bg-indigo-50');
+            card.classList.add('ring-1', 'ring-slate-300', 'bg-white');
+          }
+        });
+      }
+
+      function renderTimeline(scrollToActive = false) {
+        timelineStrip.innerHTML = '';
+
+        state.frames.forEach((dataURL, idx) => {
+          const isActive = idx === state.currentIndex;
+          const card = document.createElement('div');
+          card.dataset.frameCard = idx;
+          card.className = `group relative flex-shrink-0 w-28 sm:w-32 rounded-xl p-1.5 cursor-pointer transition ${
+            isActive
+              ? 'ring-2 ring-indigo-600 bg-indigo-50 shadow-md'
+              : 'ring-1 ring-slate-300 bg-white hover:ring-indigo-400'
+          }`;
+
+          // Thumbnail preview (4:3)
+          const thumbWrap = document.createElement('div');
+          thumbWrap.className = 'w-full aspect-[4/3] bg-white rounded-lg overflow-hidden border border-slate-200';
+          const img = document.createElement('img');
+          img.src = dataURL;
+          img.alt = `Scene ${idx + 1}`;
+          img.dataset.frameImg = idx;
+          img.className = 'w-full h-full object-cover pointer-events-none';
+          thumbWrap.appendChild(img);
+
+          // Footer row: Scene number + delete button
+          const footer = document.createElement('div');
+          footer.className = 'mt-1 flex items-center justify-between px-0.5';
+
+          const label = document.createElement('span');
+          label.className = `text-[11px] font-bold ${isActive ? 'text-indigo-700' : 'text-slate-500'}`;
+          label.textContent = `#${idx + 1}`;
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.title = `Delete Scene #${idx + 1}`;
+          delBtn.className = 'p-0.5 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition';
+          delBtn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>`;
+          delBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            deleteFrame(idx);
+          });
+
+          footer.appendChild(label);
+          footer.appendChild(delBtn);
+
+          card.appendChild(thumbWrap);
+          card.appendChild(footer);
+
+          card.addEventListener('click', () => {
+            if (state.isPlaying) stopPlayback();
+            saveCurrentFrameToState();
+            selectFrame(idx);
+          });
+
+          timelineStrip.appendChild(card);
+
+          if (scrollToActive && isActive) {
+            requestAnimationFrame(() => {
+              card.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            });
+          }
+        });
+      }
+
+      /* =====================================================================
+       * 12. EVENT LISTENERS FOR CONTROLS & KEYBOARD SHORTCUTS
+       * ===================================================================== */
+      toolButtons.forEach((btn) => {
+        btn.addEventListener('click', () => setActiveTool(btn.dataset.tool));
+      });
+
+      sizeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.brushSize = Number(btn.dataset.size);
+          sizeLabel.textContent = btn.dataset.label;
+          sizeButtons.forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle('border-2', active);
+            b.classList.toggle('border-indigo-600', active);
+            b.classList.toggle('bg-indigo-50', active);
+            b.classList.toggle('text-indigo-700', active);
+            b.classList.toggle('border', !active);
+            b.classList.toggle('border-slate-200', !active);
+            b.classList.toggle('bg-white', !active);
+            b.classList.toggle('text-slate-600', !active);
+          });
+        });
+      });
+
+      undoBtn.addEventListener('click', () => {
+        if (state.undoStack.length <= 1 || state.isPlaying) return;
+        const currentSnap = state.undoStack.pop();
+        state.redoStack.push(currentSnap);
+        const prevSnap = state.undoStack[state.undoStack.length - 1];
+        loadImageToCanvas(prevSnap, ctx, () => {
+          saveCurrentFrameToState();
+          updateUndoRedoButtons();
+        });
+      });
+
+      redoBtn.addEventListener('click', () => {
+        if (state.redoStack.length === 0 || state.isPlaying) return;
+        const nextSnap = state.redoStack.pop();
+        state.undoStack.push(nextSnap);
+        loadImageToCanvas(nextSnap, ctx, () => {
+          saveCurrentFrameToState();
+          updateUndoRedoButtons();
+        });
+      });
+
+      onionBtn.addEventListener('click', () => {
+        state.onionSkin = !state.onionSkin;
+        onionBtn.querySelector('span').textContent = state.onionSkin ? 'Onion: On' : 'Onion: Off';
+        onionBtn.classList.toggle('border-indigo-600', state.onionSkin);
+        onionBtn.classList.toggle('bg-indigo-50', state.onionSkin);
+        onionBtn.classList.toggle('text-indigo-700', state.onionSkin);
+        updateOnionSkinOverlay();
+      });
+
+      clearFrameBtn.addEventListener('click', () => {
+        if (state.isPlaying) stopPlayback();
+        fillWhiteBackground();
+        saveCurrentFrameToState();
+        pushUndoSnapshot();
+        showToast(`Cleared Scene #${state.currentIndex + 1}.`, 'info');
+      });
+
+      playBtn.addEventListener('click', () => {
+        if (state.isPlaying) {
+          stopPlayback();
+        } else {
+          startPlayback();
+        }
+      });
+
+      prevFrameBtn.addEventListener('click', () => {
+        if (state.isPlaying) stopPlayback();
+        if (state.currentIndex > 0) {
+          saveCurrentFrameToState();
+          selectFrame(state.currentIndex - 1);
+        }
+      });
+
+      nextFrameBtn.addEventListener('click', () => {
+        if (state.isPlaying) stopPlayback();
+        if (state.currentIndex < state.frames.length - 1) {
+          saveCurrentFrameToState();
+          selectFrame(state.currentIndex + 1);
+        }
+      });
+
+      freezeNextBtn.addEventListener('click', () => freezeAndNextScene(true));
+      blankNextBtn.addEventListener('click', () => freezeAndNextScene(false));
+      exportAviBtn.addEventListener('click', handleExportAVI);
+
+      // Convenient keyboard shortcuts
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          if (e.shiftKey) redoBtn.click();
+          else undoBtn.click();
+        } else if (e.code === 'Space') {
+          e.preventDefault();
+          playBtn.click();
+        } else if (e.key === 'ArrowRight') {
+          nextFrameBtn.click();
+        } else if (e.key === 'ArrowLeft') {
+          prevFrameBtn.click();
+        }
+      });
+
+      /* =====================================================================
+       * 13. BOOTSTRAP INITIAL SCENE
+       * ===================================================================== */
+      function initStudio() {
+        fillWhiteBackground();
+        const initialURL = captureCanvasDataURL();
+        state.frames.push(initialURL);
+        state.currentIndex = 0;
+        resetUndoHistoryForCurrentFrame();
+        renderColorPalette();
+        updateHeaderStats();
+        renderTimeline();
+      }
+
+      initStudio();
+    })();
+  </script>
+</body>
+</html>

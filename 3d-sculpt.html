@@ -1,0 +1,2568 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Atelier Forma — 3D Sculpture Studio</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        serif: ['Playfair Display', 'Georgia', 'serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        studio: {
+                            950: '#0d0e11',
+                            900: '#15171c',
+                            800: '#1f222a',
+                            700: '#2d323e',
+                        },
+                        alabaster: '#f3efe8',
+                    },
+                },
+            },
+        };
+    </script>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet" />
+
+    <!-- Three.js & Lucide Icons -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #0d0e11;
+            color: #f3efe8;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        #viewport-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+        #viewport-container canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+        }
+        #viewport-container canvas:active {
+            cursor: grabbing;
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.14);
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #f59e0b;
+            border: 2px solid #15171c;
+            cursor: pointer;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #f59e0b;
+            border: 2px solid #15171c;
+            cursor: pointer;
+        }
+        .custom-scroll::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.16);
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased">
+
+    <!-- 3D Viewport Container -->
+    <div id="viewport-container"></div>
+
+    <!-- Top Studio Header Bar -->
+    <header class="fixed top-3 left-3 right-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
+        <!-- Brand & Title -->
+        <div class="pointer-events-auto flex items-center gap-2.5 bg-studio-900/90 backdrop-blur-md border border-white/10 rounded-2xl px-3.5 py-2 shadow-xl">
+            <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-studio-950 shadow">
+                <i data-lucide="pyramid" class="w-4 h-4"></i>
+            </div>
+            <div class="leading-tight">
+                <div class="font-serif text-sm sm:text-base font-semibold tracking-wide text-alabaster">Atelier Forma</div>
+                <input id="sculpture-title" type="text" value="Untitled Monolith I"
+                    class="bg-transparent text-[11px] text-white/60 hover:text-white focus:text-amber-300 focus:outline-none w-32 sm:w-44 truncate"
+                    title="Click to rename sculpture" />
+            </div>
+        </div>
+
+        <!-- Center Quick Actions: Undo / Redo / Camera / Material -->
+        <div class="pointer-events-auto hidden lg:flex items-center gap-1.5 bg-studio-900/90 backdrop-blur-md border border-white/10 rounded-2xl px-2.5 py-1.5 shadow-xl">
+            <button onclick="undoOp()" id="btn-undo" class="p-2 rounded-xl text-white/70 hover:text-white hover:bg-white/10 transition disabled:opacity-30" title="Undo (Ctrl+Z)">
+                <i data-lucide="undo-2" class="w-4 h-4"></i>
+            </button>
+            <button onclick="redoOp()" id="btn-redo" class="p-2 rounded-xl text-white/70 hover:text-white hover:bg-white/10 transition disabled:opacity-30" title="Redo (Ctrl+Y)">
+                <i data-lucide="redo-2" class="w-4 h-4"></i>
+            </button>
+            <div class="w-px h-5 bg-white/10 mx-1"></div>
+            <button onclick="setCameraView('studio')" class="px-2.5 py-1.5 rounded-xl text-xs text-white/75 hover:text-white hover:bg-white/10 transition">Studio</button>
+            <button onclick="setCameraView('front')" class="px-2.5 py-1.5 rounded-xl text-xs text-white/75 hover:text-white hover:bg-white/10 transition">Front</button>
+            <button onclick="setCameraView('top')" class="px-2.5 py-1.5 rounded-xl text-xs text-white/75 hover:text-white hover:bg-white/10 transition">Top</button>
+            <button onclick="setCameraView('side')" class="px-2.5 py-1.5 rounded-xl text-xs text-white/75 hover:text-white hover:bg-white/10 transition">Side</button>
+            <div class="w-px h-5 bg-white/10 mx-1"></div>
+            <select id="sel-material" onchange="setMaterial(this.value)"
+                class="bg-studio-800 border border-white/10 text-xs text-alabaster rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-amber-400">
+                <option value="marble">Carrara Marble</option>
+                <option value="terracotta">Terracotta Clay</option>
+                <option value="bronze">Cast Bronze</option>
+                <option value="soapstone">Dark Soapstone</option>
+                <option value="plaster">Studio Plaster</option>
+            </select>
+            <button onclick="toggleWireframe()" id="btn-wire" class="p-2 rounded-xl text-white/70 hover:text-white hover:bg-white/10 transition" title="Toggle Wireframe">
+                <i data-lucide="grid-3x3" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <!-- Right Actions: Shelf, Save/Load, Export -->
+        <div class="pointer-events-auto flex items-center gap-1.5 bg-studio-900/90 backdrop-blur-md border border-white/10 rounded-2xl p-1.5 shadow-xl">
+            <button onclick="undoOp()" class="lg:hidden p-2 rounded-xl text-white/75 hover:text-white hover:bg-white/10 transition" title="Undo">
+                <i data-lucide="undo-2" class="w-4 h-4"></i>
+            </button>
+            <button onclick="openModal('archive-modal')"
+                class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 text-xs font-medium text-alabaster transition"
+                title="Studio Shelf (Save & Retrieve)">
+                <i data-lucide="library" class="w-3.5 h-3.5 text-amber-400"></i>
+                <span class="hidden sm:inline">Shelf</span>
+                <span id="shelf-count" class="px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-mono">0</span>
+            </button>
+            <button onclick="openModal('export-modal')"
+                class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-studio-950 text-xs font-semibold transition shadow">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">Export</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Left / Bottom Tool Dock -->
+    <nav class="fixed z-20 pointer-events-none
+        bottom-3 left-3 right-3 flex justify-center
+        md:bottom-auto md:top-1/2 md:-translate-y-1/2 md:left-5 md:right-auto md:flex-col">
+        <div class="pointer-events-auto flex md:flex-col items-center gap-1 sm:gap-1.5 bg-studio-900/90 backdrop-blur-md border border-white/10 rounded-2xl p-1.5 shadow-2xl max-w-full overflow-x-auto">
+            <button id="tool-prism" onclick="selectTool('prism')"
+                class="tool-btn shrink-0 flex flex-col items-center justify-center w-11 h-12 sm:w-14 sm:h-14 rounded-xl text-alabaster/75 hover:text-white hover:bg-white/10 transition"
+                title="Define Prism & Relief Tableau Dimensions">
+                <i data-lucide="box" class="w-4 h-4 sm:w-5 sm:h-5 mb-0.5 sm:mb-1"></i>
+                <span class="text-[9px] sm:text-[10px] font-medium tracking-wide">Prism</span>
+            </button>
+
+            <button id="tool-punch" onclick="selectTool('punch')"
+                class="tool-btn shrink-0 flex flex-col items-center justify-center w-11 h-12 sm:w-14 sm:h-14 rounded-xl bg-amber-500 text-studio-950 font-semibold shadow-md transition"
+                title="Punch Holes, Grooves or Ridges">
+                <i data-lucide="circle-dot" class="w-4 h-4 sm:w-5 sm:h-5 mb-0.5 sm:mb-1"></i>
+                <span class="text-[9px] sm:text-[10px] font-medium tracking-wide">Punch</span>
+            </button>
+
+            <button id="tool-extrude" onclick="selectTool('extrude')"
+                class="tool-btn shrink-0 flex flex-col items-center justify-center w-11 h-12 sm:w-14 sm:h-14 rounded-xl text-alabaster/75 hover:text-white hover:bg-white/10 transition"
+                title="Extrude Outward Relief or Ridges">
+                <i data-lucide="arrow-up-from-line" class="w-4 h-4 sm:w-5 sm:h-5 mb-0.5 sm:mb-1"></i>
+                <span class="text-[9px] sm:text-[10px] font-medium tracking-wide">Extrude</span>
+            </button>
+
+            <button id="tool-flatten" onclick="selectTool('flatten')"
+                class="tool-btn shrink-0 flex flex-col items-center justify-center w-11 h-12 sm:w-14 sm:h-14 rounded-xl text-alabaster/75 hover:text-white hover:bg-white/10 transition"
+                title="Flatten & Smooth Creased Surfaces">
+                <i data-lucide="eraser" class="w-4 h-4 sm:w-5 sm:h-5 mb-0.5 sm:mb-1"></i>
+                <span class="text-[9px] sm:text-[10px] font-medium tracking-wide">Flatten</span>
+            </button>
+
+            <button id="tool-pinch" onclick="selectTool('pinch')"
+                class="tool-btn shrink-0 flex flex-col items-center justify-center w-11 h-12 sm:w-14 sm:h-14 rounded-xl text-alabaster/75 hover:text-white hover:bg-white/10 transition"
+                title="Pinch & Sharpen Ridges">
+                <i data-lucide="minimize-2" class="w-4 h-4 sm:w-5 sm:h-5 mb-0.5 sm:mb-1"></i>
+                <span class="text-[9px] sm:text-[10px] font-medium tracking-wide">Pinch</span>
+            </button>
+
+            <button id="tool-slice" onclick="selectTool('slice')"
+                class="tool-btn shrink-0 flex flex-col items-center justify-center w-11 h-12 sm:w-14 sm:h-14 rounded-xl text-alabaster/75 hover:text-white hover:bg-white/10 transition"
+                title="Planar Slice Cut">
+                <i data-lucide="scissors" class="w-4 h-4 sm:w-5 sm:h-5 mb-0.5 sm:mb-1"></i>
+                <span class="text-[9px] sm:text-[10px] font-medium tracking-wide">Slice</span>
+            </button>
+
+            <button id="tool-turn" onclick="selectTool('turn')"
+                class="tool-btn shrink-0 flex flex-col items-center justify-center w-11 h-12 sm:w-14 sm:h-14 rounded-xl text-alabaster/75 hover:text-white hover:bg-white/10 transition"
+                title="Rotary Lathe Turning">
+                <i data-lucide="refresh-cw" class="w-4 h-4 sm:w-5 sm:h-5 mb-0.5 sm:mb-1"></i>
+                <span class="text-[9px] sm:text-[10px] font-medium tracking-wide">Turn</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Right Inspector Panel -->
+    <aside class="fixed top-16 right-3 z-20 w-72 sm:w-80 max-w-[calc(100vw-1.5rem)] pointer-events-auto">
+        <div class="bg-studio-900/90 backdrop-blur-md border border-white/10 rounded-2xl shadow-2xl overflow-hidden">
+            <!-- Inspector Header -->
+            <button onclick="toggleInspector()"
+                class="w-full flex items-center justify-between px-4 py-3 border-b border-white/10 hover:bg-white/5 transition">
+                <span id="inspector-title" class="text-xs font-semibold uppercase tracking-wider text-amber-400">Punch Tool (Carve)</span>
+                <i id="inspector-chevron" data-lucide="chevron-up" class="w-4 h-4 text-white/60 transition-transform"></i>
+            </button>
+
+            <!-- Inspector Body -->
+            <div id="inspector-body" class="p-4 max-h-[60vh] md:max-h-[70vh] overflow-y-auto custom-scroll space-y-4">
+
+                <!-- 1. PRISM DIMENSIONS & ORIGINAL SHAPES CONTROLS -->
+                <div id="controls-prism" class="hidden space-y-3.5">
+                    <p class="text-xs text-white/60 leading-relaxed">
+                        Choose an original stone or clay form and adjust its Width, Height, Depth, and Chamfer.
+                    </p>
+
+                    <div>
+                        <label class="block text-[11px] uppercase tracking-wider text-white/50 mb-1.5">Original Shape</label>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button onclick="applyOriginalShape('monolith')" data-oshape="monolith"
+                                class="oshape-btn py-2 px-2.5 rounded-xl bg-amber-500/20 border border-amber-400 text-amber-200 text-xs font-medium transition text-left">
+                                <div>Prism Block</div>
+                                <div class="text-[10px] text-white/55 font-mono">18×24×18 cm</div>
+                            </button>
+                            <button onclick="applyOriginalShape('tableau')" data-oshape="tableau"
+                                class="oshape-btn py-2 px-2.5 rounded-xl bg-white/8 hover:bg-white/15 border border-white/10 text-alabaster text-xs font-medium transition text-left">
+                                <div>Relief Tableau</div>
+                                <div class="text-[10px] text-white/55 font-mono">36×26×6 cm</div>
+                            </button>
+                            <button onclick="applyOriginalShape('cylinder')" data-oshape="cylinder"
+                                class="oshape-btn py-2 px-2.5 rounded-xl bg-white/8 hover:bg-white/15 border border-white/10 text-alabaster text-xs font-medium transition text-left">
+                                <div>Cylinder</div>
+                                <div class="text-[10px] text-white/55 font-mono">Ø18×24 cm</div>
+                            </button>
+                            <button onclick="applyOriginalShape('hexagon')" data-oshape="hexagon"
+                                class="oshape-btn py-2 px-2.5 rounded-xl bg-white/8 hover:bg-white/15 border border-white/10 text-alabaster text-xs font-medium transition text-left">
+                                <div>Hexagon Prism</div>
+                                <div class="text-[10px] text-white/55 font-mono">18×24×18 cm</div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="pt-1 border-t border-white/10 space-y-3">
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-white/75">Width (X)</span>
+                                <span id="val-width" class="font-mono text-amber-400">18.0 cm</span>
+                            </div>
+                            <input id="inp-width" type="range" min="4" max="54" step="0.5" value="18" class="w-full" oninput="updatePrismLabels()" />
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-white/75">Height (Y)</span>
+                                <span id="val-height" class="font-mono text-amber-400">24.0 cm</span>
+                            </div>
+                            <input id="inp-height" type="range" min="4" max="56" step="0.5" value="24" class="w-full" oninput="updatePrismLabels()" />
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-white/75">Depth (Z)</span>
+                                <span id="val-depth" class="font-mono text-amber-400">18.0 cm</span>
+                            </div>
+                            <input id="inp-depth" type="range" min="2" max="54" step="0.5" value="18" class="w-full" oninput="updatePrismLabels()" />
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-white/75">Edge Chamfer</span>
+                                <span id="val-bevel" class="font-mono text-amber-400">0.4 cm</span>
+                            </div>
+                            <input id="inp-bevel" type="range" min="0" max="2.5" step="0.1" value="0.4" class="w-full" oninput="updatePrismLabels()" />
+                        </div>
+                    </div>
+
+                    <div class="pt-1 flex gap-2">
+                        <button onclick="applyPrismDimensions(false)"
+                            class="flex-1 py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-studio-950 text-xs font-semibold transition shadow">
+                            Apply Dimensions
+                        </button>
+                        <button onclick="requestResetPrism()"
+                            class="py-2 px-3 rounded-xl bg-white/10 hover:bg-red-500/20 hover:text-red-300 text-xs font-medium transition"
+                            title="Clear all cuts and start fresh block">
+                            Fresh Block
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. PUNCH TOOL CONTROLS -->
+                <div id="controls-punch" class="space-y-3.5">
+                    <p class="text-xs text-white/60 leading-relaxed">
+                        Hover over the sculpture to aim the die, then <strong class="text-alabaster">click</strong> to punch a cavity, groove, or tunnel.
+                    </p>
+
+                    <div>
+                        <label class="block text-[11px] uppercase tracking-wider text-white/50 mb-1.5">Punch Die Profile</label>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button onclick="setPunchShape('cylinder')" data-pshape="cylinder" class="pshape-btn py-2 px-2 rounded-xl bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-medium transition">Cylinder</button>
+                            <button onclick="setPunchShape('sphere')" data-pshape="sphere" class="pshape-btn py-2 px-2 rounded-xl bg-white/5 border border-white/10 text-white/70 hover:text-white text-xs font-medium transition">Sphere</button>
+                            <button onclick="setPunchShape('box')" data-pshape="box" class="pshape-btn py-2 px-2 rounded-xl bg-white/5 border border-white/10 text-white/70 hover:text-white text-xs font-medium transition">Square</button>
+                            <button onclick="setPunchShape('ridge')" data-pshape="ridge" class="pshape-btn py-2 px-2 rounded-xl bg-white/5 border border-white/10 text-white/70 hover:text-white text-xs font-medium transition">Ridge Groove</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-white/75">Punch Radius / Width</span>
+                            <span id="val-punch-radius" class="font-mono text-amber-400">3.0 cm</span>
+                        </div>
+                        <input id="inp-punch-radius" type="range" min="0.8" max="12" step="0.2" value="3.0" class="w-full" oninput="updateToolParams()" />
+                    </div>
+
+                    <div id="punch-ridge-extras" class="hidden space-y-3">
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-white/75">Ridge Length</span>
+                                <span id="val-punch-rlen" class="font-mono text-amber-400">12.0 cm</span>
+                            </div>
+                            <input id="inp-punch-rlen" type="range" min="3" max="32" step="0.5" value="12.0" class="w-full" oninput="updateToolParams()" />
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-white/75">Ridge Angle</span>
+                                <span id="val-punch-rangle" class="font-mono text-amber-400">0°</span>
+                            </div>
+                            <input id="inp-punch-rangle" type="range" min="0" max="180" step="5" value="0" class="w-full" oninput="updateToolParams()" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-white/75">Punch Depth</span>
+                            <span id="val-punch-depth" class="font-mono text-amber-400">6.0 cm</span>
+                        </div>
+                        <input id="inp-punch-depth" type="range" min="1" max="50" step="0.5" value="6.0" class="w-full" oninput="updateToolParams()" />
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-white/75">Edge Fillet</span>
+                            <span id="val-punch-smooth" class="font-mono text-amber-400">0.3 cm</span>
+                        </div>
+                        <input id="inp-punch-smooth" type="range" min="0" max="2.0" step="0.1" value="0.3" class="w-full" oninput="updateToolParams()" />
+                    </div>
+
+                    <div class="flex items-center justify-between pt-1">
+                        <span class="text-xs text-white/75">Align to World Axes</span>
+                        <input id="inp-punch-snap" type="checkbox" class="w-4 h-4 accent-amber-500 rounded" onchange="updateToolParams()" />
+                    </div>
+                </div>
+
+                <!-- 3. EXTRUDE TOOL CONTROLS -->
+                <div id="controls-extrude" class="hidden space-y-3.5">
+                    <p class="text-xs text-white/60 leading-relaxed">
+                        Hover over any surface and <strong class="text-alabaster">click</strong> to extrude an outward boss, ridge, or sculptural relief.
+                    </p>
+
+                    <div>
+                        <label class="block text-[11px] uppercase tracking-wider text-white/50 mb-1.5">Extrusion Form</label>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button onclick="setExtrudeShape('cylinder')" data-eshape="cylinder" class="eshape-btn py-2 px-2 rounded-xl bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-medium transition">Column</button>
+                            <button onclick="setExtrudeShape('box')" data-eshape="box" class="eshape-btn py-2 px-2 rounded-xl bg-white/5 border border-white/10 text-white/70 hover:text-white text-xs font-medium transition">Tenon</button>
+                            <button onclick="setExtrudeShape('dome')" data-eshape="dome" class="eshape-btn py-2 px-2 rounded-xl bg-white/5 border border-white/10 text-white/70 hover:text-white text-xs font-medium transition">Dome</button>
+                            <button onclick="setExtrudeShape('ridge')" data-eshape="ridge" class="eshape-btn py-2 px-2 rounded-xl bg-white/5 border border-white/10 text-white/70 hover:text-white text-xs font-medium transition">Ridge Crest</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-white/75">Cross-Section Radius / Width</span>
+                            <span id="val-ext-radius" class="font-mono text-amber-400">3.2 cm</span>
+                        </div>
+                        <input id="inp-ext-radius" type="range" min="1.0" max="12" step="0.2" value="3.2" class="w-full" oninput="updateToolParams()" />
+                    </div>
+
+                    <div id="ext-ridge-extras" class="hidden space-y-3">
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-white/75">Ridge Length</span>
+                                <span id="val-ext-rlen" class="font-mono text-amber-400">12.0 cm</span>
+                            </div>
+                            <input id="inp-ext-rlen" type="range" min="3" max="32" step="0.5" value="12.0" class="w-full" oninput="updateToolParams()" />
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-white/75">Ridge Angle</span>
+                                <span id="val-ext-rangle" class="font-mono text-amber-400">0°</span>
+                            </div>
+                            <input id="inp-ext-rangle" type="range" min="0" max="180" step="5" value="0" class="w-full" oninput="updateToolParams()" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-white/75">Extrusion Height</span>
+                            <span id="val-ext-height" class="font-mono text-amber-400">4.5 cm</span>
+                        </div>
+                        <input id="inp-ext-height" type="range" min="1.0" max="18" step="0.5" value="4.5" class="w-full" oninput="updateToolParams()" />
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-white/75">Clay Blend / Fillet</span>
+                            <span id="val-ext-smooth" class="font-mono text-amber-400">0.6 cm</span>
+                        </div>
+                        <input id="inp-ext-smooth" type="range" min="0" max="2.5" step="0.1" value="0.6" class="w-full" oninput="updateToolParams()" />
+                    </div>
+
+                    <div class="flex items-center justify-between pt-1">
+                        <span class="text-xs text-white/75">Align to World Axes</span>
+                        <input id="inp-ext-snap" type="checkbox" class="w-4 h-4 accent-amber-500 rounded" onchange="updateToolParams()" />
+                    </div>
+                </div>
+
+                <!-- 4. FLATTEN / SMOOTH CREASES CONTROLS -->
+                <div id="controls-flatten" class="hidden space-y-3.5">
+                    <p class="text-xs text-white/60 leading-relaxed">
+                        <strong class="text-alabaster">Click &amp; drag</strong> across creased or rough areas to level them into a smooth plane or relax sharp folds.
+                    </p>
+
+                    <div>
+                        <label class="block text-[11px] uppercase tracking-wider text-white/50 mb-1.5">Brush Mode</label>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button onclick="setFlattenMode('planar')" data-fmode="planar" class="fmode-btn py-2 px-2 rounded-xl bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-medium transition">Planar Flatten</button>
+                            <button onclick="setFlattenMode('smooth')" data-fmode="smooth" class="fmode-btn py-2 px-2 rounded-xl bg-white/5 border border-white/10 text-white/70 hover:text-white text-xs font-medium transition">Relax Creases</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-white/75">Brush Radius</span>
+                            <span id="val-flat-radius" class="font-mono text-amber-400">4.5 cm</span>
+                        </div>
+                        <input id="inp-flat-radius" type="range" min="1.5" max="14" step="0.5" value="4.5" class="w-full" oninput="updateToolParams()" />
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-white/75">Flatten Strength</span>
+                            <span id="val-flat-strength" class="font-mono text-amber-400">65%</span>
+                        </div>
+                        <input id="inp-flat-strength" type="range" min="15" max="100" step="5" value="65" class="w-full" oninput="updateToolParams()" />
+                    </div>
+                </div>
+
+                <!-- 5. PINCH TOOL CONTROLS -->
+                <div id="controls-pinch" class="hidden space-y-3.5">
+                    <p class="text-xs text-white/60 leading-relaxed">
+                        <strong class="text-alabaster">Click &amp; drag</strong> along edges or relief contours to draw material inward and sharpen sculptural crests.
+                    </p>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-white/75">Pinch Radius</span>
+                            <span id="val-pinch-radius" class="font-mono text-amber-400">4.5 cm</span>
+                        </div>
+                        <input id="inp-pinch-radius" type="range" min="1.5" max="14" step="0.5" value="4.5" class="w-full" oninput="updateToolParams()" />
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-white/75">Pinch Strength</span>
+                            <span id="val-pinch-strength" class="font-mono text-amber-400">55%</span>
+                        </div>
+                        <input id="inp-pinch-strength" type="range" min="15" max="100" step="5" value="55" class="w-full" oninput="updateToolParams()" />
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-white/75">Crest Lift / Indent</span>
+                            <span id="val-pinch-crest" class="font-mono text-amber-400">+35%</span>
+                        </div>
+                        <input id="inp-pinch-crest" type="range" min="-80" max="80" step="5" value="35" class="w-full" oninput="updateToolParams()" />
+                    </div>
+                </div>
+
+                <!-- 6. SLICE TOOL CONTROLS -->
+                <div id="controls-slice" class="hidden space-y-3.5">
+                    <p class="text-xs text-white/60 leading-relaxed">
+                        Position and angle the translucent cutting plane, then execute a clean planar slice.
+                    </p>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-white/75">Plane Offset</span>
+                            <span id="val-slice-offset" class="font-mono text-amber-400">4.0 cm</span>
+                        </div>
+                        <input id="inp-slice-offset" type="range" min="-28" max="28" step="0.2" value="4.0" class="w-full" oninput="updateSlicePlane()" />
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-white/75">Plane Tilt</span>
+                            <span id="val-slice-tilt" class="font-mono text-amber-400">0°</span>
+                        </div>
+                        <input id="inp-slice-tilt" type="range" min="-90" max="90" step="1" value="0" class="w-full" oninput="updateSlicePlane()" />
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-white/75">Plane Rotation</span>
+                            <span id="val-slice-rot" class="font-mono text-amber-400">0°</span>
+                        </div>
+                        <input id="inp-slice-rot" type="range" min="0" max="360" step="2" value="0" class="w-full" oninput="updateSlicePlane()" />
+                    </div>
+
+                    <div class="flex gap-2 pt-1">
+                        <button onclick="flipSliceSide()"
+                            class="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium text-alabaster transition">
+                            Flip Side
+                        </button>
+                        <button onclick="executeSlice()"
+                            class="flex-1 py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-studio-950 text-xs font-semibold transition shadow">
+                            Execute Slice
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 7. ROTARY LATHE (TURN) CONTROLS -->
+                <div id="controls-turn" class="hidden space-y-3.5">
+                    <p class="text-xs text-white/60 leading-relaxed">
+                        Turntable is spinning. <strong class="text-alabaster">Click &amp; drag</strong> along the side of the block to carve rotary grooves, or apply a lathe profile below.
+                    </p>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-white/75">Chisel Width</span>
+                            <span id="val-turn-width" class="font-mono text-amber-400">2.2 cm</span>
+                        </div>
+                        <input id="inp-turn-width" type="range" min="0.8" max="6.0" step="0.2" value="2.2" class="w-full" oninput="updateToolParams()" />
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-white/75">Chisel Roundness</span>
+                            <span id="val-turn-tip" class="font-mono text-amber-400">0.8 cm</span>
+                        </div>
+                        <input id="inp-turn-tip" type="range" min="0.2" max="2.5" step="0.1" value="0.8" class="w-full" oninput="updateToolParams()" />
+                    </div>
+
+                    <div class="pt-1 border-t border-white/10">
+                        <label class="block text-[11px] uppercase tracking-wider text-white/50 mb-1.5">Turn Full Rotary Profile</label>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button onclick="applyRotaryProfile('cylinder')" class="py-1.5 px-2 rounded-xl bg-white/8 hover:bg-amber-500/20 hover:text-amber-300 text-xs transition">Cylinder</button>
+                            <button onclick="applyRotaryProfile('amphora')" class="py-1.5 px-2 rounded-xl bg-white/8 hover:bg-amber-500/20 hover:text-amber-300 text-xs transition">Amphora Vase</button>
+                            <button onclick="applyRotaryProfile('doric')" class="py-1.5 px-2 rounded-xl bg-white/8 hover:bg-amber-500/20 hover:text-amber-300 text-xs transition">Doric Column</button>
+                            <button onclick="applyRotaryProfile('goblet')" class="py-1.5 px-2 rounded-xl bg-white/8 hover:bg-amber-500/20 hover:text-amber-300 text-xs transition">Turned Goblet</button>
+                            <button onclick="applyRotaryProfile('baluster')" class="py-1.5 px-2 rounded-xl bg-white/8 hover:bg-amber-500/20 hover:text-amber-300 text-xs transition">Waisted Baluster</button>
+                            <button onclick="applyRotaryProfile('orb')" class="py-1.5 px-2 rounded-xl bg-white/8 hover:bg-amber-500/20 hover:text-amber-300 text-xs transition">Turned Orb</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Mesh Telemetry Footer -->
+                <div class="pt-3 border-t border-white/10 flex items-center justify-between text-[11px] font-mono text-white/45">
+                    <span id="stat-ops">0 ops</span>
+                    <span id="stat-tris">0 tris</span>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Bottom-Right Navigation Hint -->
+    <div class="fixed bottom-4 right-4 z-10 hidden md:flex items-center gap-3 px-3.5 py-1.5 rounded-xl bg-studio-900/75 backdrop-blur border border-white/10 text-[11px] text-white/55 pointer-events-none">
+        <span>Drag background: Orbit</span>
+        <span>•</span>
+        <span>Right-drag: Pan</span>
+        <span>•</span>
+        <span>Scroll: Zoom</span>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-studio-800/95 border border-amber-400/40 text-xs font-medium text-alabaster shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200">
+        Notification
+    </div>
+
+    <!-- Confirm Reset Modal -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-studio-900 border border-white/15 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+            <h3 class="font-serif text-lg text-alabaster">Start Fresh Block?</h3>
+            <p class="text-xs text-white/65 leading-relaxed">
+                This will clear your current sculpting history on the active block. You can save a snapshot to the Studio Shelf first if you want to keep this piece.
+            </p>
+            <div class="flex justify-end gap-2 pt-1">
+                <button onclick="closeModal('confirm-modal')" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium transition">Cancel</button>
+                <button id="confirm-yes-btn" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-studio-950 text-xs font-semibold transition">Proceed</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Studio Shelf (Save & Retrieve) Modal -->
+    <div id="archive-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-studio-900 border border-white/15 rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-white/10">
+                <div>
+                    <h3 class="font-serif text-lg text-alabaster">Studio Shelf — Save &amp; Retrieve</h3>
+                    <p class="text-xs text-white/55">Store snapshots in your session or save/load portable <span class="font-mono text-amber-300">.atelier.json</span> files.</p>
+                </div>
+                <button onclick="closeModal('archive-modal')" class="p-1.5 rounded-lg hover:bg-white/10 text-white/60 hover:text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="p-5 overflow-y-auto custom-scroll space-y-4">
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="saveToShelf()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-studio-950 text-xs font-semibold transition shadow">
+                        <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i>
+                        Save Current to Shelf
+                    </button>
+                    <button onclick="downloadProjectJSON()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-alabaster text-xs font-medium transition">
+                        <i data-lucide="file-down" class="w-3.5 h-3.5 text-amber-400"></i>
+                        Save .atelier.json
+                    </button>
+                    <label class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-alabaster text-xs font-medium transition cursor-pointer">
+                        <i data-lucide="file-up" class="w-3.5 h-3.5 text-amber-400"></i>
+                        Retrieve .atelier.json
+                        <input id="inp-load-json" type="file" accept=".json,.atelier.json" class="hidden" onchange="loadProjectJSON(event)" />
+                    </label>
+                </div>
+
+                <div id="shelf-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Export Modal -->
+    <div id="export-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-studio-900 border border-white/15 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="font-serif text-lg text-alabaster">Export Sculpture</h3>
+                <button onclick="closeModal('export-modal')" class="p-1.5 rounded-lg hover:bg-white/10 text-white/60 hover:text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <p class="text-xs text-white/60 leading-relaxed">
+                Export your watertight 3D mesh for 3D printing, CAD/Blender, or capture a studio render.
+            </p>
+            <div class="space-y-2.5">
+                <button onclick="exportSTL()" class="w-full flex items-center justify-between p-3.5 rounded-xl bg-white/8 hover:bg-amber-500/20 border border-white/10 hover:border-amber-400/40 transition text-left">
+                    <div>
+                        <div class="text-sm font-semibold text-alabaster">Binary STL (.stl)</div>
+                        <div class="text-[11px] text-white/55">Watertight mesh scaled in millimeters for 3D printing</div>
+                    </div>
+                    <i data-lucide="box" class="w-5 h-5 text-amber-400"></i>
+                </button>
+                <button onclick="exportOBJ()" class="w-full flex items-center justify-between p-3.5 rounded-xl bg-white/8 hover:bg-amber-500/20 border border-white/10 hover:border-amber-400/40 transition text-left">
+                    <div>
+                        <div class="text-sm font-semibold text-alabaster">Wavefront OBJ (.obj)</div>
+                        <div class="text-[11px] text-white/55">Mesh with smooth surface normals for Blender / CAD</div>
+                    </div>
+                    <i data-lucide="shapes" class="w-5 h-5 text-amber-400"></i>
+                </button>
+                <button onclick="exportPNG()" class="w-full flex items-center justify-between p-3.5 rounded-xl bg-white/8 hover:bg-amber-500/20 border border-white/10 hover:border-amber-400/40 transition text-left">
+                    <div>
+                        <div class="text-sm font-semibold text-alabaster">Studio Render (.png)</div>
+                        <div class="text-[11px] text-white/55">Clean viewport snapshot without tool gizmos</div>
+                    </div>
+                    <i data-lucide="camera" class="w-5 h-5 text-amber-400"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. STATE & CONFIGURATION
+        // =========================================================================
+        // Scale: 1.0 world unit = 10 cm (100 mm)
+        const CM_TO_UNIT = 0.1;
+        const UNIT_TO_CM = 10.0;
+        const UNIT_TO_MM = 100.0;
+
+        // Expanded Voxel SDF Grid (78^3 across 76 cm cube -> generous ±38 cm allowance)
+        const GRID_N = 78;
+        const GRID_MIN = -3.8;
+        const GRID_MAX = 3.8;
+        const GRID_SPAN = GRID_MAX - GRID_MIN;
+        const GRID_STEP = GRID_SPAN / (GRID_N - 1);
+
+        const state = {
+            title: "Untitled Monolith I",
+            material: "marble",
+            tool: "punch", // 'prism' | 'punch' | 'extrude' | 'flatten' | 'pinch' | 'slice' | 'turn'
+            wireframe: false,
+            dimensions: {
+                shape: "box", // 'box' | 'cylinder' | 'hexagon'
+                preset: "monolith",
+                width: 18.0,  // cm
+                height: 24.0, // cm
+                depth: 18.0,  // cm
+                bevel: 0.4,   // cm
+            },
+            punch: {
+                shape: "cylinder", // 'cylinder' | 'sphere' | 'box' | 'ridge'
+                radius: 3.0,       // cm
+                ridgeLen: 12.0,    // cm
+                ridgeAngle: 0,     // deg
+                depth: 6.0,        // cm
+                smooth: 0.3,       // cm
+                snapAxis: false,
+            },
+            extrude: {
+                shape: "cylinder", // 'cylinder' | 'box' | 'dome' | 'ridge'
+                radius: 3.2,       // cm
+                ridgeLen: 12.0,    // cm
+                ridgeAngle: 0,     // deg
+                height: 4.5,       // cm
+                smooth: 0.6,       // cm
+                snapAxis: false,
+            },
+            flatten: {
+                mode: "planar",    // 'planar' | 'smooth'
+                radius: 4.5,       // cm
+                strength: 0.65,    // 0..1
+            },
+            pinch: {
+                radius: 4.5,       // cm
+                strength: 0.55,    // 0..1
+                crest: 0.35,       // -0.8..0.8
+            },
+            slice: {
+                offset: 4.0,       // cm
+                tilt: 0,           // degrees
+                rotation: 0,       // degrees
+                flip: false,
+            },
+            turn: {
+                width: 2.2,        // cm
+                tip: 0.8,          // cm
+            },
+            operations: [],
+            redoStack: [],
+            archive: [],
+        };
+
+        // Signed Distance Field buffer + scratch buffer for local brush deformations
+        let sdfField = new Float32Array(GRID_N * GRID_N * GRID_N);
+        let sdfScratch = new Float32Array(GRID_N * GRID_N * GRID_N);
+
+        // Cached mesh geometry arrays for fast STL/OBJ export
+        let currentMeshData = {
+            positions: new Float32Array(0),
+            normals: new Float32Array(0),
+            triCount: 0,
+        };
+
+        // =========================================================================
+        // 2. SDF PRIMITIVES & BOOLEAN OPERATORS
+        // =========================================================================
+        function sdBox(px, py, pz, hx, hy, hz, r) {
+            const qx = Math.abs(px) - (hx - r);
+            const qy = Math.abs(py) - (hy - r);
+            const qz = Math.abs(pz) - (hz - r);
+            const outDist = Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0));
+            const inDist = Math.min(Math.max(qx, Math.max(qy, qz)), 0);
+            return outDist + inDist - r;
+        }
+
+        function sdCylinderZ(px, py, pz, r, hz, bevel) {
+            const dx = Math.hypot(px, py) - (r - bevel);
+            const dy = Math.abs(pz) - (hz - bevel);
+            return Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0) - bevel;
+        }
+
+        function sdCylinderY(px, py, pz, hx, hy, hz, r) {
+            const sx = Math.max(0.05, hx - r);
+            const sz = Math.max(0.05, hz - r);
+            const radial = (Math.hypot(px / sx, pz / sz) - 1.0) * Math.min(sx, sz);
+            const dy = Math.abs(py) - (hy - r);
+            return Math.hypot(Math.max(radial, 0), Math.max(dy, 0)) + Math.min(Math.max(radial, dy), 0) - r;
+        }
+
+        function sdHexPrismY(px, py, pz, hx, hy, hz, r) {
+            const sx = Math.max(0.05, hx - r);
+            const sz = Math.max(0.05, hz - r);
+            const scale = Math.min(sx, sz);
+            let ax = Math.abs((px / sx) * scale);
+            let az = Math.abs((pz / sz) * scale);
+            // Regular hexagon 2D SDF (k = [-sqrt(3)/2, 0.5, 1/sqrt(3)])
+            const kx = -0.866025404;
+            const ky = 0.5;
+            const kz = 0.577350269;
+            const dot = Math.min(kx * ax + ky * az, 0.0);
+            ax -= 2.0 * dot * kx;
+            az -= 2.0 * dot * ky;
+            const clampedX = Math.max(-kz * scale, Math.min(kz * scale, ax));
+            const dHex = Math.hypot(ax - clampedX, az - scale) * Math.sign(az - scale);
+            const dy = Math.abs(py) - (hy - r);
+            return Math.hypot(Math.max(dHex, 0), Math.max(dy, 0)) + Math.min(Math.max(dHex, dy), 0) - r;
+        }
+
+        function sdSmoothUnion(d1, d2, k) {
+            if (k <= 1e-4) return Math.min(d1, d2);
+            const h = Math.max(0, Math.min(1, 0.5 + (0.5 * (d2 - d1)) / k));
+            return d2 * (1 - h) + d1 * h - k * h * (1 - h);
+        }
+
+        function sdSmoothSub(d1, d2, k) {
+            if (k <= 1e-4) return Math.max(d1, -d2);
+            const h = Math.max(0, Math.min(1, 0.5 - (0.5 * (d1 + d2)) / k));
+            return d1 * (1 - h) + -d2 * h + k * h * (1 - h);
+        }
+
+        // Build an orthonormal local basis (u, v, n) given unit normal (nx, ny, nz)
+        function makeBasis(nx, ny, nz) {
+            let ax = 0, ay = 1, az = 0;
+            if (Math.abs(ny) > 0.92) { ax = 1; ay = 0; az = 0; }
+            // u = normalize(cross(a, n))
+            let ux = ay * nz - az * ny;
+            let uy = az * nx - ax * nz;
+            let uz = ax * ny - ay * nx;
+            const ul = Math.hypot(ux, uy, uz) || 1;
+            ux /= ul; uy /= ul; uz /= ul;
+            // v = cross(n, u)
+            const vx = ny * uz - nz * uy;
+            const vy = nz * ux - nx * uz;
+            const vz = nx * uy - ny * ux;
+            return { ux, uy, uz, vx, vy, vz, nx, ny, nz };
+        }
+
+        // Initialize SDF field to base shape with defined dimensions
+        function initBasePrismField() {
+            const shape = state.dimensions.shape || "box";
+            const hx = (state.dimensions.width * 0.5) * CM_TO_UNIT;
+            const hy = (state.dimensions.height * 0.5) * CM_TO_UNIT;
+            const hz = (state.dimensions.depth * 0.5) * CM_TO_UNIT;
+            const r = Math.min(state.dimensions.bevel * CM_TO_UNIT, hx * 0.45, hy * 0.45, hz * 0.45);
+
+            let idx = 0;
+            for (let k = 0; k < GRID_N; k++) {
+                const z = GRID_MIN + k * GRID_STEP;
+                for (let j = 0; j < GRID_N; j++) {
+                    const y = GRID_MIN + j * GRID_STEP;
+                    for (let i = 0; i < GRID_N; i++) {
+                        const x = GRID_MIN + i * GRID_STEP;
+                        if (shape === "cylinder") {
+                            sdfField[idx++] = sdCylinderY(x, y, z, hx, hy, hz, r);
+                        } else if (shape === "hexagon") {
+                            sdfField[idx++] = sdHexPrismY(x, y, z, hx, hy, hz, r);
+                        } else {
+                            sdfField[idx++] = sdBox(x, y, z, hx, hy, hz, r);
+                        }
+                    }
+                }
+            }
+        }
+
+        // Apply a single sculpting operation in-place onto sdfField
+        function applyOperationToField(op) {
+            if (op.type === "punch") {
+                const { cx, cy, cz, nx, ny, nz, shape, radius, depth, smooth } = op;
+                const b = makeBasis(nx, ny, nz);
+                const rU = radius * CM_TO_UNIT;
+                const dU = depth * CM_TO_UNIT;
+                const kU = smooth * CM_TO_UNIT;
+                const entryPad = 0.08;
+                const zCenter = (entryPad - dU) * 0.5;
+                const hz = (entryPad + dU) * 0.5;
+                const bevel = Math.min(kU * 0.5, rU * 0.4, hz * 0.4);
+
+                const rLenHalf = ((op.ridgeLen || radius * 3.5) * 0.5) * CM_TO_UNIT;
+                const rAngle = ((op.ridgeAngle || 0) * Math.PI) / 180;
+                const cosA = Math.cos(rAngle), sinA = Math.sin(rAngle);
+                const ridgeHalfW = rU * 0.55;
+                const cheekLen = Math.hypot(dU, ridgeHalfW) || 1;
+                const cheekNx = dU / cheekLen;
+                const cheekNz = ridgeHalfW / cheekLen;
+
+                let idx = 0;
+                for (let k = 0; k < GRID_N; k++) {
+                    const pz = GRID_MIN + k * GRID_STEP - cz;
+                    for (let j = 0; j < GRID_N; j++) {
+                        const py = GRID_MIN + j * GRID_STEP - cy;
+                        for (let i = 0; i < GRID_N; i++) {
+                            const px = GRID_MIN + i * GRID_STEP - cx;
+                            const lx = px * b.ux + py * b.uy + pz * b.uz;
+                            const ly = px * b.vx + py * b.vy + pz * b.vz;
+                            const lz = px * b.nx + py * b.ny + pz * b.nz;
+
+                            let dTool;
+                            if (shape === "sphere") {
+                                const sphereCenterZ = rU - dU;
+                                dTool = Math.hypot(lx, ly, lz - sphereCenterZ) - rU;
+                            } else if (shape === "box") {
+                                dTool = sdBox(lx, ly, lz - zCenter, rU, rU, hz, bevel);
+                            } else if (shape === "ridge") {
+                                const rx = lx * cosA + ly * sinA;
+                                const ry = -lx * sinA + ly * cosA;
+                                const dBox = sdBox(rx, ry, lz - zCenter, rLenHalf, ridgeHalfW, hz, Math.min(bevel, ridgeHalfW * 0.4));
+                                const dCheek = Math.abs(ry) * cheekNx + (-dU - lz) * cheekNz;
+                                dTool = Math.max(dBox, dCheek);
+                            } else {
+                                dTool = sdCylinderZ(lx, ly, lz - zCenter, rU, hz, bevel);
+                            }
+                            sdfField[idx] = sdSmoothSub(sdfField[idx], dTool, kU);
+                            idx++;
+                        }
+                    }
+                }
+            } else if (op.type === "extrude") {
+                const { cx, cy, cz, nx, ny, nz, shape, radius, height, smooth } = op;
+                const b = makeBasis(nx, ny, nz);
+                const rU = radius * CM_TO_UNIT;
+                const hU = height * CM_TO_UNIT;
+                const kU = smooth * CM_TO_UNIT;
+                const rootEmbed = 0.08;
+                const zCenter = (hU - rootEmbed) * 0.5;
+                const hz = (hU + rootEmbed) * 0.5;
+                const bevel = Math.min(kU * 0.4, rU * 0.4, hz * 0.4);
+
+                const rLenHalf = ((op.ridgeLen || radius * 3.5) * 0.5) * CM_TO_UNIT;
+                const rAngle = ((op.ridgeAngle || 0) * Math.PI) / 180;
+                const cosA = Math.cos(rAngle), sinA = Math.sin(rAngle);
+                const ridgeHalfW = rU * 0.55;
+                const cheekLen = Math.hypot(hU, ridgeHalfW) || 1;
+                const cheekNx = hU / cheekLen;
+                const cheekNz = ridgeHalfW / cheekLen;
+
+                let idx = 0;
+                for (let k = 0; k < GRID_N; k++) {
+                    const pz = GRID_MIN + k * GRID_STEP - cz;
+                    for (let j = 0; j < GRID_N; j++) {
+                        const py = GRID_MIN + j * GRID_STEP - cy;
+                        for (let i = 0; i < GRID_N; i++) {
+                            const px = GRID_MIN + i * GRID_STEP - cx;
+                            const lx = px * b.ux + py * b.uy + pz * b.uz;
+                            const ly = px * b.vx + py * b.vy + pz * b.vz;
+                            const lz = px * b.nx + py * b.ny + pz * b.nz;
+
+                            let dTool;
+                            if (shape === "dome") {
+                                const scaleZ = Math.max(0.25, hU / Math.max(0.05, rU));
+                                const dzScaled = lz / scaleZ;
+                                dTool = (Math.hypot(lx, ly, dzScaled) - rU) * Math.min(1, scaleZ);
+                            } else if (shape === "box") {
+                                dTool = sdBox(lx, ly, lz - zCenter, rU, rU, hz, bevel);
+                            } else if (shape === "ridge") {
+                                const rx = lx * cosA + ly * sinA;
+                                const ry = -lx * sinA + ly * cosA;
+                                const dBox = sdBox(rx, ry, lz - zCenter, rLenHalf, ridgeHalfW, hz, Math.min(bevel, ridgeHalfW * 0.4));
+                                const dCheek = Math.abs(ry) * cheekNx + (lz - hU) * cheekNz;
+                                dTool = Math.max(dBox, dCheek);
+                            } else {
+                                dTool = sdCylinderZ(lx, ly, lz - zCenter, rU, hz, bevel);
+                            }
+                            sdfField[idx] = sdSmoothUnion(sdfField[idx], dTool, kU);
+                            idx++;
+                        }
+                    }
+                }
+            } else if (op.type === "flatten") {
+                const { cx, cy, cz, nx, ny, nz, radius, strength, mode } = op;
+                const rU = radius * CM_TO_UNIT;
+                const iMin = Math.max(1, Math.floor((cx - rU - GRID_MIN) / GRID_STEP));
+                const iMax = Math.min(GRID_N - 2, Math.ceil((cx + rU - GRID_MIN) / GRID_STEP));
+                const jMin = Math.max(1, Math.floor((cy - rU - GRID_MIN) / GRID_STEP));
+                const jMax = Math.min(GRID_N - 2, Math.ceil((cy + rU - GRID_MIN) / GRID_STEP));
+                const kMin = Math.max(1, Math.floor((cz - rU - GRID_MIN) / GRID_STEP));
+                const kMax = Math.min(GRID_N - 2, Math.ceil((cz + rU - GRID_MIN) / GRID_STEP));
+
+                sdfScratch.set(sdfField);
+                const strideY = GRID_N;
+                const strideZ = GRID_N * GRID_N;
+
+                for (let k = kMin; k <= kMax; k++) {
+                    const pz = GRID_MIN + k * GRID_STEP - cz;
+                    for (let j = jMin; j <= jMax; j++) {
+                        const py = GRID_MIN + j * GRID_STEP - cy;
+                        for (let i = iMin; i <= iMax; i++) {
+                            const px = GRID_MIN + i * GRID_STEP - cx;
+                            const dist = Math.hypot(px, py, pz);
+                            if (dist >= rU) continue;
+
+                            const u = 1.0 - dist / rU;
+                            const w = u * u * (3 - 2 * u);
+                            const idx = i + strideY * j + strideZ * k;
+                            const cur = sdfScratch[idx];
+                            const avg = (
+                                sdfScratch[idx - 1] + sdfScratch[idx + 1] +
+                                sdfScratch[idx - strideY] + sdfScratch[idx + strideY] +
+                                sdfScratch[idx - strideZ] + sdfScratch[idx + strideZ]
+                            ) / 6.0;
+
+                            if (mode === "smooth") {
+                                sdfField[idx] = cur + (avg - cur) * (strength * w);
+                            } else {
+                                const dPlane = px * nx + py * ny + pz * nz;
+                                const target = dPlane * 0.72 + avg * 0.28;
+                                sdfField[idx] = cur + (target - cur) * (strength * 0.55 * w);
+                            }
+                        }
+                    }
+                }
+            } else if (op.type === "pinch") {
+                const { cx, cy, cz, nx, ny, nz, radius, strength, crest } = op;
+                const rU = radius * CM_TO_UNIT;
+                const iMin = Math.max(1, Math.floor((cx - rU - GRID_MIN) / GRID_STEP));
+                const iMax = Math.min(GRID_N - 2, Math.ceil((cx + rU - GRID_MIN) / GRID_STEP));
+                const jMin = Math.max(1, Math.floor((cy - rU - GRID_MIN) / GRID_STEP));
+                const jMax = Math.min(GRID_N - 2, Math.ceil((cy + rU - GRID_MIN) / GRID_STEP));
+                const kMin = Math.max(1, Math.floor((cz - rU - GRID_MIN) / GRID_STEP));
+                const kMax = Math.min(GRID_N - 2, Math.ceil((cz + rU - GRID_MIN) / GRID_STEP));
+
+                sdfScratch.set(sdfField);
+                const strideY = GRID_N;
+                const strideZ = GRID_N * GRID_N;
+
+                for (let k = kMin; k <= kMax; k++) {
+                    const z = GRID_MIN + k * GRID_STEP;
+                    const pz = z - cz;
+                    for (let j = jMin; j <= jMax; j++) {
+                        const y = GRID_MIN + j * GRID_STEP;
+                        const py = y - cy;
+                        for (let i = iMin; i <= iMax; i++) {
+                            const x = GRID_MIN + i * GRID_STEP;
+                            const px = x - cx;
+                            const dist = Math.hypot(px, py, pz);
+                            if (dist >= rU) continue;
+
+                            const u = 1.0 - dist / rU;
+                            const w = u * u;
+                            const vn = px * nx + py * ny + pz * nz;
+                            const tx = px - vn * nx;
+                            const ty = py - vn * ny;
+                            const tz = pz - vn * nz;
+
+                            const pull = strength * 0.45 * w;
+                            const lift = crest * 0.22 * rU * w;
+                            const sx = x + tx * pull - nx * lift;
+                            const sy = y + ty * pull - ny * lift;
+                            const sz = z + tz * pull - nz * lift;
+
+                            const idx = i + strideY * j + strideZ * k;
+                            sdfField[idx] = sampleFieldTrilinear(sdfScratch, sx, sy, sz);
+                        }
+                    }
+                }
+            } else if (op.type === "slice") {
+                const { nx, ny, nz, offset } = op;
+                const offU = offset * CM_TO_UNIT;
+                let idx = 0;
+                for (let k = 0; k < GRID_N; k++) {
+                    const z = GRID_MIN + k * GRID_STEP;
+                    for (let j = 0; j < GRID_N; j++) {
+                        const y = GRID_MIN + j * GRID_STEP;
+                        for (let i = 0; i < GRID_N; i++) {
+                            const x = GRID_MIN + i * GRID_STEP;
+                            const dPlane = x * nx + y * ny + z * nz - offU;
+                            if (dPlane > sdfField[idx]) sdfField[idx] = dPlane;
+                            idx++;
+                        }
+                    }
+                }
+            } else if (op.type === "turn_chisel") {
+                const { yCenter, targetRadius, width, tip } = op;
+                const halfW = (width * 0.5) * CM_TO_UNIT;
+                const tipU = Math.min(tip * CM_TO_UNIT, halfW * 0.9);
+                let idx = 0;
+                for (let k = 0; k < GRID_N; k++) {
+                    const z = GRID_MIN + k * GRID_STEP;
+                    for (let j = 0; j < GRID_N; j++) {
+                        const y = GRID_MIN + j * GRID_STEP;
+                        const dy = Math.abs(y - yCenter) - (halfW - tipU);
+                        for (let i = 0; i < GRID_N; i++) {
+                            const x = GRID_MIN + i * GRID_STEP;
+                            const rad = Math.hypot(x, z);
+                            const dr = targetRadius - rad;
+                            // Smooth groove outside targetRadius within chisel band
+                            const qx = Math.max(dr, 0);
+                            const qy = Math.max(dy, 0);
+                            const dRing = Math.hypot(qx, qy) + Math.min(Math.max(dr, dy), 0) - tipU;
+                            // Subtract the exterior ring from the sculpture
+                            sdfField[idx] = Math.max(sdfField[idx], -dRing);
+                            idx++;
+                        }
+                    }
+                }
+            } else if (op.type === "turn_profile") {
+                const { profile, maxRadius, halfHeight } = op;
+                let idx = 0;
+                for (let k = 0; k < GRID_N; k++) {
+                    const z = GRID_MIN + k * GRID_STEP;
+                    for (let j = 0; j < GRID_N; j++) {
+                        const y = GRID_MIN + j * GRID_STEP;
+                        // Normalized height t in [-1, 1]
+                        const t = Math.max(-1, Math.min(1, y / Math.max(0.1, halfHeight)));
+                        let rProf = maxRadius;
+
+                        if (profile === "cylinder") {
+                            rProf = maxRadius * 0.92;
+                        } else if (profile === "amphora") {
+                            const body = 0.58 + 0.38 * Math.sin((t + 0.35) * 2.15) - 0.14 * t;
+                            const lip = t > 0.78 ? 0.18 * Math.pow((t - 0.78) / 0.22, 2) : 0;
+                            const foot = t < -0.82 ? 0.12 * Math.pow((-0.82 - t) / 0.18, 2) : 0;
+                            rProf = maxRadius * Math.max(0.22, body + lip + foot);
+                        } else if (profile === "doric") {
+                            const entasis = 0.76 - 0.14 * t + 0.08 * (1 - t * t);
+                            const cap = Math.abs(t) > 0.86 ? 0.22 : 0;
+                            rProf = maxRadius * (entasis + cap);
+                        } else if (profile === "goblet") {
+                            if (t > 0.05) {
+                                const u = (t - 0.05) / 0.95;
+                                rProf = maxRadius * (0.28 + 0.68 * Math.pow(Math.sin(u * Math.PI * 0.68), 0.7));
+                            } else if (t > -0.68) {
+                                rProf = maxRadius * (0.18 + 0.07 * Math.cos((t + 0.32) * 9));
+                            } else {
+                                const u = (-0.68 - t) / 0.32;
+                                rProf = maxRadius * (0.20 + 0.65 * Math.pow(u, 0.75));
+                            }
+                        } else if (profile === "baluster") {
+                            const wave = 0.62 + 0.32 * Math.sin(t * Math.PI * 1.5) + 0.12 * Math.cos(t * Math.PI * 3.0);
+                            rProf = maxRadius * Math.max(0.24, wave);
+                        } else if (profile === "orb") {
+                            rProf = maxRadius * Math.sqrt(Math.max(0.01, 1 - t * t * 0.94));
+                        }
+
+                        for (let i = 0; i < GRID_N; i++) {
+                            const x = GRID_MIN + i * GRID_STEP;
+                            const rad = Math.hypot(x, z);
+                            const dRot = rad - rProf;
+                            if (dRot > sdfField[idx]) sdfField[idx] = dRot;
+                            idx++;
+                        }
+                    }
+                }
+            }
+        }
+
+        function sampleFieldTrilinear(field, x, y, z) {
+            const fx = Math.max(0, Math.min(GRID_N - 1.001, (x - GRID_MIN) / GRID_STEP));
+            const fy = Math.max(0, Math.min(GRID_N - 1.001, (y - GRID_MIN) / GRID_STEP));
+            const fz = Math.max(0, Math.min(GRID_N - 1.001, (z - GRID_MIN) / GRID_STEP));
+
+            const x0 = fx | 0, y0 = fy | 0, z0 = fz | 0;
+            const tx = fx - x0, ty = fy - y0, tz = fz - z0;
+
+            const strideY = GRID_N;
+            const strideZ = GRID_N * GRID_N;
+            const i000 = x0 + strideY * y0 + strideZ * z0;
+
+            const c000 = field[i000];
+            const c100 = field[i000 + 1];
+            const c010 = field[i000 + strideY];
+            const c110 = field[i000 + strideY + 1];
+            const c001 = field[i000 + strideZ];
+            const c101 = field[i000 + strideZ + 1];
+            const c011 = field[i000 + strideZ + strideY];
+            const c111 = field[i000 + strideZ + strideY + 1];
+
+            const c00 = c000 * (1 - tx) + c100 * tx;
+            const c10 = c010 * (1 - tx) + c110 * tx;
+            const c01 = c001 * (1 - tx) + c101 * tx;
+            const c11 = c011 * (1 - tx) + c111 * tx;
+
+            const c0 = c00 * (1 - ty) + c10 * ty;
+            const c1 = c01 * (1 - ty) + c11 * ty;
+
+            return c0 * (1 - tz) + c1 * tz;
+        }
+
+        function sampleSDFTrilinear(x, y, z) {
+            return sampleFieldTrilinear(sdfField, x, y, z);
+        }
+
+        // Guarantee outermost voxel shell stays positive so geometry is always watertight
+        function enforceWatertightBounds() {
+            const N = GRID_N;
+            const strideY = N;
+            const strideZ = N * N;
+            const minOut = 0.015;
+            for (let b = 0; b < N; b++) {
+                for (let a = 0; a < N; a++) {
+                    let i0 = a + strideY * b;
+                    let i1 = i0 + strideZ * (N - 1);
+                    if (sdfField[i0] < minOut) sdfField[i0] = minOut;
+                    if (sdfField[i1] < minOut) sdfField[i1] = minOut;
+
+                    i0 = a + strideZ * b;
+                    i1 = i0 + strideY * (N - 1);
+                    if (sdfField[i0] < minOut) sdfField[i0] = minOut;
+                    if (sdfField[i1] < minOut) sdfField[i1] = minOut;
+
+                    i0 = strideY * a + strideZ * b;
+                    i1 = i0 + (N - 1);
+                    if (sdfField[i0] < minOut) sdfField[i0] = minOut;
+                    if (sdfField[i1] < minOut) sdfField[i1] = minOut;
+                }
+            }
+        }
+
+        // =========================================================================
+        // 3. SURFACE NETS ISOSURFACE MESH EXTRACTOR
+        // =========================================================================
+        const CUBE_EDGES = [
+            [0, 1], [2, 3], [4, 5], [6, 7],
+            [0, 2], [1, 3], [4, 6], [5, 7],
+            [0, 4], [1, 5], [2, 6], [3, 7],
+        ];
+        const CUBE_CORNERS = [
+            [0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0],
+            [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1],
+        ];
+
+        const cellVertMap = new Int32Array(GRID_N * GRID_N * GRID_N);
+
+        function extractSurfaceMesh() {
+            enforceWatertightBounds();
+            const N = GRID_N;
+            const strideY = N;
+            const strideZ = N * N;
+            cellVertMap.fill(-1);
+
+            const verts = [];
+            const norms = [];
+            const vals = new Float32Array(8);
+
+            // 1. Place one vertex inside every sign-changing cell
+            for (let k = 0; k < N - 1; k++) {
+                const z0 = GRID_MIN + k * GRID_STEP;
+                for (let j = 0; j < N - 1; j++) {
+                    const y0 = GRID_MIN + j * GRID_STEP;
+                    for (let i = 0; i < N - 1; i++) {
+                        const base = i + strideY * j + strideZ * k;
+                        const v0 = sdfField[base];
+                        const v1 = sdfField[base + 1];
+                        const v2 = sdfField[base + strideY];
+                        const v3 = sdfField[base + strideY + 1];
+                        const v4 = sdfField[base + strideZ];
+                        const v5 = sdfField[base + strideZ + 1];
+                        const v6 = sdfField[base + strideZ + strideY];
+                        const v7 = sdfField[base + strideZ + strideY + 1];
+
+                        const mask =
+                            (v0 < 0 ? 1 : 0) | (v1 < 0 ? 2 : 0) |
+                            (v2 < 0 ? 4 : 0) | (v3 < 0 ? 8 : 0) |
+                            (v4 < 0 ? 16 : 0) | (v5 < 0 ? 32 : 0) |
+                            (v6 < 0 ? 64 : 0) | (v7 < 0 ? 128 : 0);
+
+                        if (mask === 0 || mask === 255) continue;
+
+                        vals[0] = v0; vals[1] = v1; vals[2] = v2; vals[3] = v3;
+                        vals[4] = v4; vals[5] = v5; vals[6] = v6; vals[7] = v7;
+
+                        let sx = 0, sy = 0, sz = 0, count = 0;
+                        for (let e = 0; e < 12; e++) {
+                            const a = CUBE_EDGES[e][0];
+                            const b = CUBE_EDGES[e][1];
+                            const va = vals[a];
+                            const vb = vals[b];
+                            if ((va < 0) !== (vb < 0)) {
+                                const t = va / (va - vb);
+                                const ca = CUBE_CORNERS[a];
+                                const cb = CUBE_CORNERS[b];
+                                sx += ca[0] + (cb[0] - ca[0]) * t;
+                                sy += ca[1] + (cb[1] - ca[1]) * t;
+                                sz += ca[2] + (cb[2] - ca[2]) * t;
+                                count++;
+                            }
+                        }
+
+                        const invC = 1 / count;
+                        const vx = GRID_MIN + i * GRID_STEP + sx * invC * GRID_STEP;
+                        const vy = y0 + sy * invC * GRID_STEP;
+                        const vz = z0 + sz * invC * GRID_STEP;
+
+                        // Analytical SDF gradient normal
+                        const eps = GRID_STEP * 0.65;
+                        let gx = sampleSDFTrilinear(vx + eps, vy, vz) - sampleSDFTrilinear(vx - eps, vy, vz);
+                        let gy = sampleSDFTrilinear(vx, vy + eps, vz) - sampleSDFTrilinear(vx, vy - eps, vz);
+                        let gz = sampleSDFTrilinear(vx, vy, vz + eps) - sampleSDFTrilinear(vx, vy, vz - eps);
+                        const gl = Math.hypot(gx, gy, gz) || 1;
+                        gx /= gl; gy /= gl; gz /= gl;
+
+                        const vIdx = verts.length / 3;
+                        cellVertMap[base] = vIdx;
+                        verts.push(vx, vy, vz);
+                        norms.push(gx, gy, gz);
+                    }
+                }
+            }
+
+            // 2. Emit quads (as 2 triangles) across every sign-changing interior grid edge
+            const triPositions = [];
+            const triNormals = [];
+
+            function emitQuad(a, b, c, d, flip) {
+                if (a < 0 || b < 0 || c < 0 || d < 0) return;
+                const order = flip ? [a, c, b, a, d, c] : [a, b, c, a, c, d];
+                for (let m = 0; m < 6; m++) {
+                    const idx3 = order[m] * 3;
+                    triPositions.push(verts[idx3], verts[idx3 + 1], verts[idx3 + 2]);
+                    triNormals.push(norms[idx3], norms[idx3 + 1], norms[idx3 + 2]);
+                }
+            }
+
+            // X-edges
+            for (let k = 1; k < N - 1; k++) {
+                for (let j = 1; j < N - 1; j++) {
+                    for (let i = 0; i < N - 1; i++) {
+                        const p0 = i + strideY * j + strideZ * k;
+                        const s0 = sdfField[p0] < 0;
+                        const s1 = sdfField[p0 + 1] < 0;
+                        if (s0 === s1) continue;
+                        const c0 = cellVertMap[i + strideY * (j - 1) + strideZ * (k - 1)];
+                        const c1 = cellVertMap[i + strideY * j + strideZ * (k - 1)];
+                        const c2 = cellVertMap[i + strideY * j + strideZ * k];
+                        const c3 = cellVertMap[i + strideY * (j - 1) + strideZ * k];
+                        emitQuad(c0, c1, c2, c3, !s0);
+                    }
+                }
+            }
+
+            // Y-edges
+            for (let k = 1; k < N - 1; k++) {
+                for (let j = 0; j < N - 1; j++) {
+                    for (let i = 1; i < N - 1; i++) {
+                        const p0 = i + strideY * j + strideZ * k;
+                        const s0 = sdfField[p0] < 0;
+                        const s1 = sdfField[p0 + strideY] < 0;
+                        if (s0 === s1) continue;
+                        const c0 = cellVertMap[(i - 1) + strideY * j + strideZ * (k - 1)];
+                        const c1 = cellVertMap[(i - 1) + strideY * j + strideZ * k];
+                        const c2 = cellVertMap[i + strideY * j + strideZ * k];
+                        const c3 = cellVertMap[i + strideY * j + strideZ * (k - 1)];
+                        emitQuad(c0, c1, c2, c3, !s0);
+                    }
+                }
+            }
+
+            // Z-edges
+            for (let k = 0; k < N - 1; k++) {
+                for (let j = 1; j < N - 1; j++) {
+                    for (let i = 1; i < N - 1; i++) {
+                        const p0 = i + strideY * j + strideZ * k;
+                        const s0 = sdfField[p0] < 0;
+                        const s1 = sdfField[p0 + strideZ] < 0;
+                        if (s0 === s1) continue;
+                        const c0 = cellVertMap[(i - 1) + strideY * (j - 1) + strideZ * k];
+                        const c1 = cellVertMap[i + strideY * (j - 1) + strideZ * k];
+                        const c2 = cellVertMap[i + strideY * j + strideZ * k];
+                        const c3 = cellVertMap[(i - 1) + strideY * j + strideZ * k];
+                        emitQuad(c0, c1, c2, c3, !s0);
+                    }
+                }
+            }
+
+            const posArr = new Float32Array(triPositions);
+            const normArr = new Float32Array(triNormals);
+            currentMeshData = {
+                positions: posArr,
+                normals: normArr,
+                triCount: posArr.length / 9,
+            };
+
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute("position", new THREE.BufferAttribute(posArr, 3));
+            geo.setAttribute("normal", new THREE.BufferAttribute(normArr, 3));
+            geo.computeBoundingBox();
+            geo.computeBoundingSphere();
+
+            sculptureMesh.geometry.dispose();
+            sculptureMesh.geometry = geo;
+
+            // Keep sculpture resting cleanly on the turntable platter
+            updateSculpturePlatterHeight();
+            updateTelemetry();
+        }
+
+        function rebuildFromHistory() {
+            initBasePrismField();
+            for (let i = 0; i < state.operations.length; i++) {
+                applyOperationToField(state.operations[i]);
+            }
+            extractSurfaceMesh();
+        }
+
+        function pushOperation(op) {
+            state.operations.push(op);
+            state.redoStack.length = 0;
+            applyOperationToField(op);
+            extractSurfaceMesh();
+            updateUndoRedoButtons();
+        }
+
+        function undoOp() {
+            if (state.operations.length === 0) return;
+            state.redoStack.push(state.operations.pop());
+            rebuildFromHistory();
+            updateUndoRedoButtons();
+            showToast("Undid last operation");
+        }
+
+        function redoOp() {
+            if (state.redoStack.length === 0) return;
+            const op = state.redoStack.pop();
+            state.operations.push(op);
+            applyOperationToField(op);
+            extractSurfaceMesh();
+            updateUndoRedoButtons();
+            showToast("Redid operation");
+        }
+
+        function updateUndoRedoButtons() {
+            const u = document.getElementById("btn-undo");
+            const r = document.getElementById("btn-redo");
+            if (u) u.disabled = state.operations.length === 0;
+            if (r) r.disabled = state.redoStack.length === 0;
+        }
+
+        function updateTelemetry() {
+            document.getElementById("stat-ops").textContent = `${state.operations.length} op${state.operations.length === 1 ? "" : "s"}`;
+            document.getElementById("stat-tris").textContent = `${currentMeshData.triCount.toLocaleString()} tris`;
+        }
+
+        // =========================================================================
+        // 4. THREE.JS SCENE, LIGHTING & STUDIO TURNTABLE
+        // =========================================================================
+        const container = document.getElementById("viewport-container");
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x111318);
+        scene.fog = new THREE.FogExp2(0x111318, 0.032);
+
+        const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 80);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.08;
+        container.appendChild(renderer.domElement);
+
+        // Studio Three-Point Lighting
+        const hemiLight = new THREE.HemisphereLight(0xfef3e2, 0x1e2230, 0.65);
+        scene.add(hemiLight);
+
+        const keyLight = new THREE.DirectionalLight(0xfff5e4, 1.35);
+        keyLight.position.set(5.5, 9.0, 6.5);
+        keyLight.castShadow = true;
+        keyLight.shadow.mapSize.set(2048, 2048);
+        keyLight.shadow.camera.near = 1;
+        keyLight.shadow.camera.far = 28;
+        const dShadow = 6.2;
+        keyLight.shadow.camera.left = -dShadow;
+        keyLight.shadow.camera.right = dShadow;
+        keyLight.shadow.camera.top = dShadow;
+        keyLight.shadow.camera.bottom = -dShadow;
+        keyLight.shadow.bias = -0.0005;
+        scene.add(keyLight);
+
+        const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.55);
+        rimLight.position.set(-6.0, 4.5, -5.5);
+        scene.add(rimLight);
+
+        const fillLight = new THREE.DirectionalLight(0xfde68a, 0.35);
+        fillLight.position.set(-4.0, -2.5, 4.5);
+        scene.add(fillLight);
+
+        // Turntable + Sculpture Group (rotates together when Turning)
+        const turntableGroup = new THREE.Group();
+        scene.add(turntableGroup);
+
+        const platterGeo = new THREE.CylinderGeometry(3.35, 3.5, 0.18, 64);
+        const platterMat = new THREE.MeshStandardMaterial({ color: 0x22252c, roughness: 0.45, metalness: 0.65 });
+        const platterMesh = new THREE.Mesh(platterGeo, platterMat);
+        platterMesh.position.y = -0.09;
+        platterMesh.receiveShadow = true;
+        turntableGroup.add(platterMesh);
+
+        const ringGeo = new THREE.RingGeometry(3.15, 3.22, 64);
+        ringGeo.rotateX(-Math.PI / 2);
+        const ringMat = new THREE.MeshBasicMaterial({ color: 0xd97706, side: THREE.DoubleSide });
+        const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+        ringMesh.position.y = 0.002;
+        turntableGroup.add(ringMesh);
+
+        const gridHelper = new THREE.PolarGridHelper(3.12, 16, 8, 64, 0x3b414e, 0x2a2e37);
+        gridHelper.position.y = 0.001;
+        turntableGroup.add(gridHelper);
+
+        // Floor shadow catcher
+        const floorMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(40, 40),
+            new THREE.MeshStandardMaterial({ color: 0x0f1116, roughness: 0.9, metalness: 0.05 })
+        );
+        floorMesh.rotation.x = -Math.PI / 2;
+        floorMesh.position.y = -0.19;
+        floorMesh.receiveShadow = true;
+        scene.add(floorMesh);
+
+        // Materials Library
+        const MATERIALS = {
+            marble:    new THREE.MeshStandardMaterial({ color: 0xedeae4, roughness: 0.32, metalness: 0.04 }),
+            terracotta:new THREE.MeshStandardMaterial({ color: 0xc26a4a, roughness: 0.68, metalness: 0.02 }),
+            bronze:    new THREE.MeshStandardMaterial({ color: 0x9b7242, roughness: 0.28, metalness: 0.82 }),
+            soapstone: new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.36, metalness: 0.14 }),
+            plaster:   new THREE.MeshStandardMaterial({ color: 0xf7f5f0, roughness: 0.82, metalness: 0.0 }),
+        };
+
+        // Sculpture Mesh inside a local holder so its bottom sits on y = 0 of the platter
+        const sculptureHolder = new THREE.Group();
+        turntableGroup.add(sculptureHolder);
+
+        const sculptureMesh = new THREE.Mesh(new THREE.BufferGeometry(), MATERIALS.marble);
+        sculptureMesh.castShadow = true;
+        sculptureMesh.receiveShadow = true;
+        sculptureHolder.add(sculptureMesh);
+
+        function updateSculpturePlatterHeight() {
+            const halfH = (state.dimensions.height * 0.5) * CM_TO_UNIT;
+            sculptureHolder.position.y = halfH;
+            camState.target.y = halfH;
+        }
+
+        // =========================================================================
+        // 5. 3D INTERACTIVE TOOL GIZMOS (attached to sculptureHolder local space)
+        // =========================================================================
+        const gizmoGroup = new THREE.Group();
+        sculptureHolder.add(gizmoGroup);
+
+        // Punch / Extrude Ghost Die Preview
+        const dieGhostMat = new THREE.MeshBasicMaterial({
+            color: 0xf59e0b,
+            transparent: true,
+            opacity: 0.32,
+            depthWrite: false,
+        });
+        const dieWireMat = new THREE.MeshBasicMaterial({
+            color: 0xfbbf24,
+            wireframe: true,
+            transparent: true,
+            opacity: 0.6,
+        });
+        const dieGhostMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.6, 24), dieGhostMat);
+        const dieWireMesh = new THREE.Mesh(dieGhostMesh.geometry, dieWireMat);
+        dieGhostMesh.add(dieWireMesh);
+        dieGhostMesh.visible = false;
+        gizmoGroup.add(dieGhostMesh);
+
+        // Slice Cutting Plane Gizmo
+        const sliceGroup = new THREE.Group();
+        const slicePlaneGeo = new THREE.PlaneGeometry(6.8, 6.8);
+        const slicePlaneMesh = new THREE.Mesh(
+            slicePlaneGeo,
+            new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false })
+        );
+        const sliceBorder = new THREE.LineSegments(
+            new THREE.EdgesGeometry(slicePlaneGeo),
+            new THREE.LineBasicMaterial({ color: 0xf87171 })
+        );
+        sliceGroup.add(slicePlaneMesh, sliceBorder);
+        sliceGroup.visible = false;
+        gizmoGroup.add(sliceGroup);
+
+        // Lathe Chisel Ring Gizmo
+        const latheGroup = new THREE.Group();
+        const latheRingMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide, transparent: true, opacity: 0.7 });
+        const latheRingMesh = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.0, 48), latheRingMat);
+        latheRingMesh.rotation.x = -Math.PI / 2;
+        const chiselTipMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(0.08, 12, 10),
+            new THREE.MeshBasicMaterial({ color: 0xfef08a })
+        );
+        latheGroup.add(latheRingMesh, chiselTipMesh);
+        latheGroup.visible = false;
+        gizmoGroup.add(latheGroup);
+
+        // Spherical Brush Gizmo (for Flatten & Pinch)
+        const brushGizmoMat = new THREE.MeshBasicMaterial({
+            color: 0x38bdf8,
+            wireframe: true,
+            transparent: true,
+            opacity: 0.45,
+        });
+        const brushGizmoMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), brushGizmoMat);
+        brushGizmoMesh.visible = false;
+        gizmoGroup.add(brushGizmoMesh);
+
+        // =========================================================================
+        // 6. CAMERA ORBIT / ZOOM / PAN CONTROLLER
+        // =========================================================================
+        const camState = {
+            theta: 0.68,
+            phi: 1.08,
+            radius: 7.2,
+            target: new THREE.Vector3(0, 1.2, 0),
+        };
+
+        function updateCameraTransform() {
+            camState.phi = Math.max(0.12, Math.min(Math.PI - 0.15, camState.phi));
+            camState.radius = Math.max(2.6, Math.min(24.0, camState.radius));
+            const sinPhi = Math.sin(camState.phi);
+            camera.position.set(
+                camState.target.x + camState.radius * sinPhi * Math.sin(camState.theta),
+                camState.target.y + camState.radius * Math.cos(camState.phi),
+                camState.target.z + camState.radius * sinPhi * Math.cos(camState.theta)
+            );
+            camera.lookAt(camState.target);
+        }
+
+        function setCameraView(view) {
+            if (view === "studio") { camState.theta = 0.68; camState.phi = 1.08; }
+            else if (view === "front") { camState.theta = 0; camState.phi = Math.PI / 2; }
+            else if (view === "side") { camState.theta = Math.PI / 2; camState.phi = Math.PI / 2; }
+            else if (view === "top") { camState.theta = 0; camState.phi = 0.14; }
+            updateCameraTransform();
+        }
+
+        // =========================================================================
+        // 7. RAYCASTING & POINTER INTERACTION
+        // =========================================================================
+        const raycaster = new THREE.Raycaster();
+        const ndc = new THREE.Vector2();
+        const domEl = renderer.domElement;
+
+        let hoverHit = null;
+        let pointerMode = "none"; // 'none' | 'orbit' | 'pan' | 'turn_drag' | 'brush_drag' | 'sculpt_candidate'
+        let prevPointer = { x: 0, y: 0 };
+        let downPointer = { x: 0, y: 0 };
+        let lastTurnCutTime = 0;
+        let lastBrushTime = 0;
+
+        function snapNormalToAxis(v) {
+            const ax = Math.abs(v.x), ay = Math.abs(v.y), az = Math.abs(v.z);
+            if (ax >= ay && ax >= az) return new THREE.Vector3(Math.sign(v.x) || 1, 0, 0);
+            if (ay >= ax && ay >= az) return new THREE.Vector3(0, Math.sign(v.y) || 1, 0);
+            return new THREE.Vector3(0, 0, Math.sign(v.z) || 1);
+        }
+
+        function getLocalHit(clientX, clientY) {
+            const rect = domEl.getBoundingClientRect();
+            ndc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+            ndc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+            raycaster.setFromCamera(ndc, camera);
+            const hits = raycaster.intersectObject(sculptureMesh, false);
+            if (!hits.length) return null;
+
+            const h = hits[0];
+            const pointLocal = sculptureHolder.worldToLocal(h.point.clone());
+            const normalLocal = h.face ? h.face.normal.clone().normalize() : new THREE.Vector3(0, 1, 0);
+
+            const snap = (state.tool === "punch" && state.punch.snapAxis) || (state.tool === "extrude" && state.extrude.snapAxis);
+            if (snap) {
+                normalLocal.copy(snapNormalToAxis(normalLocal));
+            }
+            return { pointLocal, normalLocal };
+        }
+
+        function updateDieGhost() {
+            if ((state.tool !== "punch" && state.tool !== "extrude") || !hoverHit) {
+                dieGhostMesh.visible = false;
+                return;
+            }
+            dieGhostMesh.visible = true;
+            const isPunch = state.tool === "punch";
+            const cfg = isPunch ? state.punch : state.extrude;
+            const rU = cfg.radius * CM_TO_UNIT;
+            const lenU = (isPunch ? cfg.depth : cfg.height) * CM_TO_UNIT;
+
+            dieGhostMat.color.setHex(isPunch ? 0xef4444 : 0x10b981);
+            dieWireMat.color.setHex(isPunch ? 0xfca5a5 : 0x6ee7b7);
+
+            dieGhostMesh.geometry.dispose();
+            let geo;
+            if (cfg.shape === "sphere" || cfg.shape === "dome") {
+                geo = new THREE.SphereGeometry(rU, 24, 18);
+                if (cfg.shape === "dome") {
+                    geo.scale(1, Math.max(0.25, lenU / Math.max(0.05, rU)), 1);
+                }
+            } else if (cfg.shape === "box") {
+                geo = new THREE.BoxGeometry(rU * 2, lenU, rU * 2);
+            } else if (cfg.shape === "ridge") {
+                const halfLen = (cfg.ridgeLen * 0.5) * CM_TO_UNIT;
+                const halfW = rU * 0.55;
+                const shape2D = new THREE.Shape();
+                if (isPunch) {
+                    shape2D.moveTo(-halfW, lenU * 0.5);
+                    shape2D.lineTo(halfW, lenU * 0.5);
+                    shape2D.lineTo(0, -lenU * 0.5);
+                } else {
+                    shape2D.moveTo(-halfW, -lenU * 0.5);
+                    shape2D.lineTo(halfW, -lenU * 0.5);
+                    shape2D.lineTo(0, lenU * 0.5);
+                }
+                shape2D.closePath();
+                geo = new THREE.ExtrudeGeometry(shape2D, { depth: halfLen * 2, bevelEnabled: false });
+                geo.translate(0, 0, -halfLen);
+                geo.rotateY(Math.PI * 0.5);
+            } else {
+                geo = new THREE.CylinderGeometry(rU, rU, lenU, 28);
+            }
+            dieGhostMesh.geometry = geo;
+            dieWireMesh.geometry = geo;
+
+            if (cfg.shape === "ridge") {
+                const b = makeBasis(hoverHit.normalLocal.x, hoverHit.normalLocal.y, hoverHit.normalLocal.z);
+                const rad = ((cfg.ridgeAngle || 0) * Math.PI) / 180;
+                const cosA = Math.cos(rad), sinA = Math.sin(rad);
+                const xAxis = new THREE.Vector3(
+                    b.ux * cosA + b.vx * sinA,
+                    b.uy * cosA + b.vy * sinA,
+                    b.uz * cosA + b.vz * sinA
+                ).normalize();
+                const yAxis = hoverHit.normalLocal.clone().normalize();
+                const zAxis = new THREE.Vector3().crossVectors(xAxis, yAxis).normalize();
+                const m = new THREE.Matrix4().makeBasis(xAxis, yAxis, zAxis);
+                dieGhostMesh.quaternion.setFromRotationMatrix(m);
+            } else {
+                const up = new THREE.Vector3(0, 1, 0);
+                dieGhostMesh.quaternion.setFromUnitVectors(up, hoverHit.normalLocal);
+            }
+
+            const shift = isPunch ? -lenU * 0.45 : lenU * 0.45;
+            dieGhostMesh.position.copy(hoverHit.pointLocal).addScaledVector(hoverHit.normalLocal, shift);
+        }
+
+        function updateBrushGizmo(hit) {
+            if ((state.tool !== "flatten" && state.tool !== "pinch") || !hit) {
+                brushGizmoMesh.visible = false;
+                return;
+            }
+            brushGizmoMesh.visible = true;
+            const isFlatten = state.tool === "flatten";
+            const rU = (isFlatten ? state.flatten.radius : state.pinch.radius) * CM_TO_UNIT;
+            brushGizmoMat.color.setHex(isFlatten ? 0x38bdf8 : 0xc084fc);
+            brushGizmoMesh.scale.set(rU, rU, rU);
+            brushGizmoMesh.position.copy(hit.pointLocal);
+        }
+
+        function updateLatheGizmo(hit) {
+            if (state.tool !== "turn" || !hit) {
+                latheGroup.visible = false;
+                return;
+            }
+            latheGroup.visible = true;
+            const rad = Math.max(0.15, Math.hypot(hit.pointLocal.x, hit.pointLocal.z));
+            latheRingMesh.scale.set(rad, rad, 1);
+            latheGroup.position.set(0, hit.pointLocal.y, 0);
+            chiselTipMesh.position.set(hit.pointLocal.x, 0, hit.pointLocal.z);
+        }
+
+        function performBrushStrokeAt(hit) {
+            if (!hit) return;
+            const now = performance.now();
+            if (now - lastBrushTime < 55) return;
+            lastBrushTime = now;
+
+            if (state.tool === "flatten") {
+                pushOperation({
+                    type: "flatten",
+                    cx: hit.pointLocal.x,
+                    cy: hit.pointLocal.y,
+                    cz: hit.pointLocal.z,
+                    nx: hit.normalLocal.x,
+                    ny: hit.normalLocal.y,
+                    nz: hit.normalLocal.z,
+                    radius: state.flatten.radius,
+                    strength: state.flatten.strength,
+                    mode: state.flatten.mode,
+                });
+            } else if (state.tool === "pinch") {
+                pushOperation({
+                    type: "pinch",
+                    cx: hit.pointLocal.x,
+                    cy: hit.pointLocal.y,
+                    cz: hit.pointLocal.z,
+                    nx: hit.normalLocal.x,
+                    ny: hit.normalLocal.y,
+                    nz: hit.normalLocal.z,
+                    radius: state.pinch.radius,
+                    strength: state.pinch.strength,
+                    crest: state.pinch.crest,
+                });
+            }
+        }
+
+        function performRotaryChiselAt(hit) {
+            if (!hit) return;
+            const now = performance.now();
+            if (now - lastTurnCutTime < 65) return;
+            lastTurnCutTime = now;
+
+            const currentR = Math.hypot(hit.pointLocal.x, hit.pointLocal.z);
+            const targetR = Math.max(0.15, currentR - 0.12);
+            pushOperation({
+                type: "turn_chisel",
+                yCenter: hit.pointLocal.y,
+                targetRadius: targetR,
+                width: state.turn.width,
+                tip: state.turn.tip,
+            });
+        }
+
+        // Pointer Events
+        domEl.addEventListener("contextmenu", (e) => e.preventDefault());
+
+        domEl.addEventListener("pointerdown", (e) => {
+            domEl.setPointerCapture(e.pointerId);
+            prevPointer = { x: e.clientX, y: e.clientY };
+            downPointer = { x: e.clientX, y: e.clientY };
+
+            if (e.button === 2 || e.shiftKey) {
+                pointerMode = "pan";
+                return;
+            }
+
+            const hit = getLocalHit(e.clientX, e.clientY);
+            hoverHit = hit;
+
+            if (state.tool === "turn" && hit) {
+                pointerMode = "turn_drag";
+                performRotaryChiselAt(hit);
+            } else if ((state.tool === "flatten" || state.tool === "pinch") && hit) {
+                pointerMode = "brush_drag";
+                performBrushStrokeAt(hit);
+            } else if ((state.tool === "punch" || state.tool === "extrude") && hit) {
+                pointerMode = "sculpt_candidate";
+            } else {
+                pointerMode = "orbit";
+            }
+        });
+
+        domEl.addEventListener("pointermove", (e) => {
+            const dx = e.clientX - prevPointer.x;
+            const dy = e.clientY - prevPointer.y;
+            prevPointer = { x: e.clientX, y: e.clientY };
+
+            if (pointerMode === "orbit" || (pointerMode === "sculpt_candidate" && Math.hypot(e.clientX - downPointer.x, e.clientY - downPointer.y) > 6)) {
+                pointerMode = "orbit";
+                camState.theta -= dx * 0.0075;
+                camState.phi -= dy * 0.0075;
+                updateCameraTransform();
+                dieGhostMesh.visible = false;
+                brushGizmoMesh.visible = false;
+                return;
+            }
+
+            if (pointerMode === "pan") {
+                const panSpeed = 0.005 * camState.radius;
+                const right = new THREE.Vector3();
+                const up = new THREE.Vector3();
+                camera.getWorldDirection(up);
+                right.crossVectors(up, camera.up).normalize();
+                up.crossVectors(right, up).normalize();
+                camState.target.addScaledVector(right, -dx * panSpeed);
+                camState.target.addScaledVector(up, dy * panSpeed);
+                updateCameraTransform();
+                return;
+            }
+
+            const hit = getLocalHit(e.clientX, e.clientY);
+            hoverHit = hit;
+
+            if (pointerMode === "turn_drag") {
+                updateLatheGizmo(hit);
+                performRotaryChiselAt(hit);
+                return;
+            }
+
+            if (pointerMode === "brush_drag") {
+                updateBrushGizmo(hit);
+                performBrushStrokeAt(hit);
+                return;
+            }
+
+            if (state.tool === "punch" || state.tool === "extrude") {
+                updateDieGhost();
+            } else if (state.tool === "flatten" || state.tool === "pinch") {
+                updateBrushGizmo(hit);
+            } else if (state.tool === "turn") {
+                updateLatheGizmo(hit);
+            }
+        });
+
+        domEl.addEventListener("pointerup", (e) => {
+            if (domEl.hasPointerCapture(e.pointerId)) {
+                domEl.releasePointerCapture(e.pointerId);
+            }
+
+            if (pointerMode === "sculpt_candidate" && hoverHit) {
+                if (state.tool === "punch") {
+                    pushOperation({
+                        type: "punch",
+                        cx: hoverHit.pointLocal.x,
+                        cy: hoverHit.pointLocal.y,
+                        cz: hoverHit.pointLocal.z,
+                        nx: hoverHit.normalLocal.x,
+                        ny: hoverHit.normalLocal.y,
+                        nz: hoverHit.normalLocal.z,
+                        shape: state.punch.shape,
+                        radius: state.punch.radius,
+                        ridgeLen: state.punch.ridgeLen,
+                        ridgeAngle: state.punch.ridgeAngle,
+                        depth: state.punch.depth,
+                        smooth: state.punch.smooth,
+                    });
+                } else if (state.tool === "extrude") {
+                    pushOperation({
+                        type: "extrude",
+                        cx: hoverHit.pointLocal.x,
+                        cy: hoverHit.pointLocal.y,
+                        cz: hoverHit.pointLocal.z,
+                        nx: hoverHit.normalLocal.x,
+                        ny: hoverHit.normalLocal.y,
+                        nz: hoverHit.normalLocal.z,
+                        shape: state.extrude.shape,
+                        radius: state.extrude.radius,
+                        ridgeLen: state.extrude.ridgeLen,
+                        ridgeAngle: state.extrude.ridgeAngle,
+                        height: state.extrude.height,
+                        smooth: state.extrude.smooth,
+                    });
+                }
+                hoverHit = getLocalHit(e.clientX, e.clientY);
+                updateDieGhost();
+            }
+
+            pointerMode = "none";
+        });
+
+        domEl.addEventListener("wheel", (e) => {
+            e.preventDefault();
+            camState.radius *= 1 + e.deltaY * 0.001;
+            updateCameraTransform();
+        }, { passive: false });
+
+        // Keyboard shortcuts
+        window.addEventListener("keydown", (e) => {
+            if (document.activeElement.tagName === "INPUT") return;
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+                e.preventDefault();
+                if (e.shiftKey) redoOp(); else undoOp();
+            } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
+                e.preventDefault();
+                redoOp();
+            }
+        });
+
+        // =========================================================================
+        // 8. UI TOOL SWITCHING & INSPECTOR CONTROLS
+        // =========================================================================
+        const TOOL_TITLES = {
+            prism: "Prism & Relief Tableau",
+            punch: "Punch Tool (Carve)",
+            extrude: "Extrude Tool (Relief)",
+            flatten: "Flatten & Smooth Brush",
+            pinch: "Pinch & Sharpen Brush",
+            slice: "Slice Tool (Planar Cut)",
+            turn: "Rotary Lathe (Turn)",
+        };
+
+        function selectTool(toolName) {
+            state.tool = toolName;
+
+            document.querySelectorAll(".tool-btn").forEach((btn) => {
+                btn.classList.remove("bg-amber-500", "text-studio-950", "font-semibold", "shadow-md");
+                btn.classList.add("text-alabaster/75", "hover:text-white", "hover:bg-white/10");
+            });
+            const activeBtn = document.getElementById(`tool-${toolName}`);
+            if (activeBtn) {
+                activeBtn.classList.remove("text-alabaster/75", "hover:text-white", "hover:bg-white/10");
+                activeBtn.classList.add("bg-amber-500", "text-studio-950", "font-semibold", "shadow-md");
+            }
+
+            ["prism", "punch", "extrude", "flatten", "pinch", "slice", "turn"].forEach((t) => {
+                const el = document.getElementById(`controls-${t}`);
+                if (el) el.classList.toggle("hidden", t !== toolName);
+            });
+
+            document.getElementById("inspector-title").textContent = TOOL_TITLES[toolName] || toolName;
+            document.getElementById("inspector-body").classList.remove("hidden");
+            document.getElementById("inspector-chevron").style.transform = "rotate(0deg)";
+
+            dieGhostMesh.visible = false;
+            brushGizmoMesh.visible = false;
+            sliceGroup.visible = toolName === "slice";
+            latheGroup.visible = false;
+
+            if (toolName === "slice") {
+                updateSlicePlane();
+            }
+        }
+
+        function toggleInspector() {
+            const body = document.getElementById("inspector-body");
+            const chev = document.getElementById("inspector-chevron");
+            const isHidden = body.classList.toggle("hidden");
+            chev.style.transform = isHidden ? "rotate(180deg)" : "rotate(0deg)";
+        }
+
+        function setMaterial(matKey) {
+            state.material = matKey;
+            const mat = MATERIALS[matKey] || MATERIALS.marble;
+            mat.wireframe = state.wireframe;
+            sculptureMesh.material = mat;
+        }
+
+        function toggleWireframe() {
+            state.wireframe = !state.wireframe;
+            sculptureMesh.material.wireframe = state.wireframe;
+            const btn = document.getElementById("btn-wire");
+            if (btn) btn.classList.toggle("text-amber-400", state.wireframe);
+        }
+
+        // Prism & Relief Tableau Controls
+        function updatePrismLabels() {
+            document.getElementById("val-width").textContent = `${parseFloat(document.getElementById("inp-width").value).toFixed(1)} cm`;
+            document.getElementById("val-height").textContent = `${parseFloat(document.getElementById("inp-height").value).toFixed(1)} cm`;
+            document.getElementById("val-depth").textContent = `${parseFloat(document.getElementById("inp-depth").value).toFixed(1)} cm`;
+            document.getElementById("val-bevel").textContent = `${parseFloat(document.getElementById("inp-bevel").value).toFixed(1)} cm`;
+        }
+
+        function applyPrismDimensions(clearOps) {
+            state.dimensions.width = parseFloat(document.getElementById("inp-width").value);
+            state.dimensions.height = parseFloat(document.getElementById("inp-height").value);
+            state.dimensions.depth = parseFloat(document.getElementById("inp-depth").value);
+            state.dimensions.bevel = parseFloat(document.getElementById("inp-bevel").value);
+
+            if (clearOps) {
+                state.operations = [];
+                state.redoStack = [];
+                updateUndoRedoButtons();
+            }
+            rebuildFromHistory();
+            updateCameraTransform();
+            showToast(clearOps ? "Created fresh raw block" : "Updated block dimensions");
+        }
+
+        function requestResetPrism() {
+            if (state.operations.length === 0) {
+                applyPrismDimensions(true);
+                return;
+            }
+            const yesBtn = document.getElementById("confirm-yes-btn");
+            yesBtn.onclick = () => {
+                closeModal("confirm-modal");
+                applyPrismDimensions(true);
+            };
+            openModal("confirm-modal");
+        }
+
+        const ORIGINAL_SHAPES = {
+            monolith: { label: "Prism Block",    shape: "box",      w: 18.0, h: 24.0, d: 18.0, b: 0.4, view: "studio", radius: 7.2 },
+            tableau:  { label: "Relief Tableau", shape: "box",      w: 36.0, h: 26.0, d: 6.0,  b: 0.3, view: "front",  radius: 8.6 },
+            cylinder: { label: "Cylinder",       shape: "cylinder", w: 18.0, h: 24.0, d: 18.0, b: 0.4, view: "studio", radius: 7.2 },
+            hexagon:  { label: "Hexagon Prism",  shape: "hexagon",  w: 18.0, h: 24.0, d: 18.0, b: 0.4, view: "studio", radius: 7.2 },
+        };
+
+        function updateOriginalShapeUI() {
+            const activeKey = state.dimensions.preset || (state.dimensions.shape === "box" ? "monolith" : state.dimensions.shape);
+            document.querySelectorAll(".oshape-btn").forEach((btn) => {
+                const active = btn.dataset.oshape === activeKey;
+                btn.className = active
+                    ? "oshape-btn py-2 px-2.5 rounded-xl bg-amber-500/20 border border-amber-400 text-amber-200 text-xs font-medium transition text-left"
+                    : "oshape-btn py-2 px-2.5 rounded-xl bg-white/8 hover:bg-white/15 border border-white/10 text-alabaster text-xs font-medium transition text-left";
+            });
+        }
+
+        function applyOriginalShape(presetKey) {
+            const p = ORIGINAL_SHAPES[presetKey];
+            if (!p) return;
+
+            const applyNow = () => {
+                state.dimensions.shape = p.shape;
+                state.dimensions.preset = presetKey;
+                document.getElementById("inp-width").value = p.w;
+                document.getElementById("inp-height").value = p.h;
+                document.getElementById("inp-depth").value = p.d;
+                document.getElementById("inp-bevel").value = p.b;
+                updatePrismLabels();
+                updateOriginalShapeUI();
+                applyPrismDimensions(true);
+
+                setCameraView(p.view);
+                camState.radius = p.radius;
+                updateCameraTransform();
+                showToast(`Prepared raw ${p.label}`);
+            };
+
+            if (state.operations.length === 0) {
+                applyNow();
+            } else {
+                const yesBtn = document.getElementById("confirm-yes-btn");
+                yesBtn.onclick = () => {
+                    closeModal("confirm-modal");
+                    applyNow();
+                };
+                openModal("confirm-modal");
+            }
+        }
+
+        // Punch, Extrude, Flatten & Pinch Controls
+        function setPunchShape(shape) {
+            state.punch.shape = shape;
+            document.querySelectorAll(".pshape-btn").forEach((b) => {
+                const active = b.dataset.pshape === shape;
+                b.className = active
+                    ? "pshape-btn py-2 px-2 rounded-xl bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-medium transition"
+                    : "pshape-btn py-2 px-2 rounded-xl bg-white/5 border border-white/10 text-white/70 hover:text-white text-xs font-medium transition";
+            });
+            document.getElementById("punch-ridge-extras").classList.toggle("hidden", shape !== "ridge");
+            updateDieGhost();
+        }
+
+        function setExtrudeShape(shape) {
+            state.extrude.shape = shape;
+            document.querySelectorAll(".eshape-btn").forEach((b) => {
+                const active = b.dataset.eshape === shape;
+                b.className = active
+                    ? "eshape-btn py-2 px-2 rounded-xl bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-medium transition"
+                    : "eshape-btn py-2 px-2 rounded-xl bg-white/5 border border-white/10 text-white/70 hover:text-white text-xs font-medium transition";
+            });
+            document.getElementById("ext-ridge-extras").classList.toggle("hidden", shape !== "ridge");
+            updateDieGhost();
+        }
+
+        function setFlattenMode(mode) {
+            state.flatten.mode = mode;
+            document.querySelectorAll(".fmode-btn").forEach((b) => {
+                const active = b.dataset.fmode === mode;
+                b.className = active
+                    ? "fmode-btn py-2 px-2 rounded-xl bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-medium transition"
+                    : "fmode-btn py-2 px-2 rounded-xl bg-white/5 border border-white/10 text-white/70 hover:text-white text-xs font-medium transition";
+            });
+        }
+
+        function updateToolParams() {
+            state.punch.radius = parseFloat(document.getElementById("inp-punch-radius").value);
+            state.punch.ridgeLen = parseFloat(document.getElementById("inp-punch-rlen").value);
+            state.punch.ridgeAngle = parseFloat(document.getElementById("inp-punch-rangle").value);
+            state.punch.depth = parseFloat(document.getElementById("inp-punch-depth").value);
+            state.punch.smooth = parseFloat(document.getElementById("inp-punch-smooth").value);
+            state.punch.snapAxis = document.getElementById("inp-punch-snap").checked;
+
+            document.getElementById("val-punch-radius").textContent = `${state.punch.radius.toFixed(1)} cm`;
+            document.getElementById("val-punch-rlen").textContent = `${state.punch.ridgeLen.toFixed(1)} cm`;
+            document.getElementById("val-punch-rangle").textContent = `${state.punch.ridgeAngle}°`;
+            document.getElementById("val-punch-depth").textContent = `${state.punch.depth.toFixed(1)} cm`;
+            document.getElementById("val-punch-smooth").textContent = `${state.punch.smooth.toFixed(1)} cm`;
+
+            state.extrude.radius = parseFloat(document.getElementById("inp-ext-radius").value);
+            state.extrude.ridgeLen = parseFloat(document.getElementById("inp-ext-rlen").value);
+            state.extrude.ridgeAngle = parseFloat(document.getElementById("inp-ext-rangle").value);
+            state.extrude.height = parseFloat(document.getElementById("inp-ext-height").value);
+            state.extrude.smooth = parseFloat(document.getElementById("inp-ext-smooth").value);
+            state.extrude.snapAxis = document.getElementById("inp-ext-snap").checked;
+
+            document.getElementById("val-ext-radius").textContent = `${state.extrude.radius.toFixed(1)} cm`;
+            document.getElementById("val-ext-rlen").textContent = `${state.extrude.ridgeLen.toFixed(1)} cm`;
+            document.getElementById("val-ext-rangle").textContent = `${state.extrude.ridgeAngle}°`;
+            document.getElementById("val-ext-height").textContent = `${state.extrude.height.toFixed(1)} cm`;
+            document.getElementById("val-ext-smooth").textContent = `${state.extrude.smooth.toFixed(1)} cm`;
+
+            state.flatten.radius = parseFloat(document.getElementById("inp-flat-radius").value);
+            state.flatten.strength = parseFloat(document.getElementById("inp-flat-strength").value) / 100;
+            document.getElementById("val-flat-radius").textContent = `${state.flatten.radius.toFixed(1)} cm`;
+            document.getElementById("val-flat-strength").textContent = `${Math.round(state.flatten.strength * 100)}%`;
+
+            state.pinch.radius = parseFloat(document.getElementById("inp-pinch-radius").value);
+            state.pinch.strength = parseFloat(document.getElementById("inp-pinch-strength").value) / 100;
+            state.pinch.crest = parseFloat(document.getElementById("inp-pinch-crest").value) / 100;
+            document.getElementById("val-pinch-radius").textContent = `${state.pinch.radius.toFixed(1)} cm`;
+            document.getElementById("val-pinch-strength").textContent = `${Math.round(state.pinch.strength * 100)}%`;
+            const crestPct = Math.round(state.pinch.crest * 100);
+            document.getElementById("val-pinch-crest").textContent = `${crestPct > 0 ? "+" : ""}${crestPct}%`;
+
+            state.turn.width = parseFloat(document.getElementById("inp-turn-width").value);
+            state.turn.tip = parseFloat(document.getElementById("inp-turn-tip").value);
+            document.getElementById("val-turn-width").textContent = `${state.turn.width.toFixed(1)} cm`;
+            document.getElementById("val-turn-tip").textContent = `${state.turn.tip.toFixed(1)} cm`;
+
+            updateDieGhost();
+            updateBrushGizmo(hoverHit);
+        }
+
+        // Slice Controls
+        function getSliceNormal() {
+            const tiltRad = (state.slice.tilt * Math.PI) / 180;
+            const rotRad = (state.slice.rotation * Math.PI) / 180;
+            const n = new THREE.Vector3(
+                Math.sin(tiltRad) * Math.cos(rotRad),
+                Math.cos(tiltRad),
+                Math.sin(tiltRad) * Math.sin(rotRad)
+            ).normalize();
+            if (state.slice.flip) n.negate();
+            return n;
+        }
+
+        function updateSlicePlane() {
+            state.slice.offset = parseFloat(document.getElementById("inp-slice-offset").value);
+            state.slice.tilt = parseFloat(document.getElementById("inp-slice-tilt").value);
+            state.slice.rotation = parseFloat(document.getElementById("inp-slice-rot").value);
+
+            document.getElementById("val-slice-offset").textContent = `${state.slice.offset.toFixed(1)} cm`;
+            document.getElementById("val-slice-tilt").textContent = `${state.slice.tilt}°`;
+            document.getElementById("val-slice-rot").textContent = `${state.slice.rotation}°`;
+
+            const n = getSliceNormal();
+            const offU = state.slice.offset * CM_TO_UNIT;
+            sliceGroup.position.copy(n).multiplyScalar(offU);
+            sliceGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+        }
+
+        function flipSliceSide() {
+            state.slice.flip = !state.slice.flip;
+            updateSlicePlane();
+            showToast("Flipped kept side of slice plane");
+        }
+
+        function executeSlice() {
+            const n = getSliceNormal();
+            pushOperation({
+                type: "slice",
+                nx: n.x,
+                ny: n.y,
+                nz: n.z,
+                offset: state.slice.offset,
+            });
+            showToast("Executed planar slice");
+        }
+
+        // Rotary Profile Turning
+        function applyRotaryProfile(profileName) {
+            const maxR = Math.min(state.dimensions.width, state.dimensions.depth) * 0.5 * CM_TO_UNIT;
+            const halfH = (state.dimensions.height * 0.5) * CM_TO_UNIT;
+            pushOperation({
+                type: "turn_profile",
+                profile: profileName,
+                maxRadius: maxR,
+                halfHeight: halfH,
+            });
+            showToast(`Turned ${profileName} rotary profile`);
+        }
+
+        // =========================================================================
+        // 9. SAVE, RETRIEVE (STUDIO SHELF & JSON) AND EXPORT (STL / OBJ / PNG)
+        // =========================================================================
+        function captureThumbnailDataURL() {
+            const prevDie = dieGhostMesh.visible;
+            const prevBrush = brushGizmoMesh.visible;
+            const prevSlice = sliceGroup.visible;
+            const prevLathe = latheGroup.visible;
+            dieGhostMesh.visible = false;
+            brushGizmoMesh.visible = false;
+            sliceGroup.visible = false;
+            latheGroup.visible = false;
+
+            renderer.render(scene, camera);
+            const url = renderer.domElement.toDataURL("image/png");
+
+            dieGhostMesh.visible = prevDie;
+            brushGizmoMesh.visible = prevBrush;
+            sliceGroup.visible = prevSlice;
+            latheGroup.visible = prevLathe;
+            return url;
+        }
+
+        function serializeProject() {
+            state.title = document.getElementById("sculpture-title").value.trim() || "Untitled Monolith";
+            return {
+                app: "Atelier Forma",
+                version: 2,
+                savedAt: new Date().toISOString(),
+                title: state.title,
+                material: state.material,
+                dimensions: { ...state.dimensions },
+                operations: JSON.parse(JSON.stringify(state.operations)),
+            };
+        }
+
+        function hydrateProject(data) {
+            if (!data || !data.dimensions || !Array.isArray(data.operations)) {
+                showToast("Invalid project file");
+                return;
+            }
+            state.title = data.title || "Retrieved Sculpture";
+            document.getElementById("sculpture-title").value = state.title;
+            state.dimensions = { shape: "box", preset: "monolith", ...data.dimensions };
+            document.getElementById("inp-width").value = state.dimensions.width;
+            document.getElementById("inp-height").value = state.dimensions.height;
+            document.getElementById("inp-depth").value = state.dimensions.depth;
+            document.getElementById("inp-bevel").value = state.dimensions.bevel;
+            updatePrismLabels();
+            updateOriginalShapeUI();
+
+            if (data.material && MATERIALS[data.material]) {
+                document.getElementById("sel-material").value = data.material;
+                setMaterial(data.material);
+            }
+
+            state.operations = JSON.parse(JSON.stringify(data.operations));
+            state.redoStack = [];
+            updateUndoRedoButtons();
+            rebuildFromHistory();
+            updateCameraTransform();
+            showToast(`Loaded "${state.title}"`);
+        }
+
+        function saveToShelf() {
+            const snap = {
+                id: Date.now(),
+                thumb: captureThumbnailDataURL(),
+                project: serializeProject(),
+            };
+            state.archive.unshift(snap);
+            renderShelf();
+            showToast(`Saved "${snap.project.title}" to Studio Shelf`);
+        }
+
+        function renderShelf() {
+            document.getElementById("shelf-count").textContent = state.archive.length;
+            const grid = document.getElementById("shelf-grid");
+            if (state.archive.length === 0) {
+                grid.innerHTML = `<div class="col-span-full py-10 text-center text-xs text-white/45 border border-dashed border-white/10 rounded-2xl">
+                    Your Studio Shelf is empty. Click <strong>Save Current to Shelf</strong> to store a visual snapshot.
+                </div>`;
+                return;
+            }
+            grid.innerHTML = state.archive.map((item) => `
+                <div class="bg-studio-800/80 border border-white/10 rounded-2xl overflow-hidden flex flex-col">
+                    <img src="${item.thumb}" alt="Sculpture snapshot" class="w-full h-36 object-cover bg-studio-950" />
+                    <div class="p-3 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="text-xs font-semibold text-alabaster truncate">${item.project.title}</div>
+                            <div class="text-[10px] text-white/45 font-mono">${item.project.dimensions.width}×${item.project.dimensions.height}×${item.project.dimensions.depth} cm • ${item.project.operations.length} ops</div>
+                        </div>
+                        <div class="flex gap-1 shrink-0">
+                            <button onclick="retrieveFromShelf(${item.id})" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-studio-950 text-[11px] font-semibold transition">Load</button>
+                            <button onclick="deleteFromShelf(${item.id})" class="px-2 py-1.5 rounded-lg bg-white/10 hover:bg-red-500/30 text-white/70 hover:text-red-200 text-[11px] transition">×</button>
+                        </div>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        function retrieveFromShelf(id) {
+            const found = state.archive.find((x) => x.id === id);
+            if (!found) return;
+            hydrateProject(found.project);
+            closeModal("archive-modal");
+        }
+
+        function deleteFromShelf(id) {
+            state.archive = state.archive.filter((x) => x.id !== id);
+            renderShelf();
+        }
+
+        function triggerDownload(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function safeFilename(ext) {
+            const base = (document.getElementById("sculpture-title").value.trim() || "sculpture")
+                .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+            return `${base || "sculpture"}.${ext}`;
+        }
+
+        function downloadProjectJSON() {
+            const json = JSON.stringify(serializeProject(), null, 2);
+            triggerDownload(new Blob([json], { type: "application/json" }), safeFilename("atelier.json"));
+            showToast("Downloaded .atelier.json project");
+        }
+
+        function loadProjectJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const parsed = JSON.parse(reader.result);
+                    hydrateProject(parsed);
+                    closeModal("archive-modal");
+                } catch (err) {
+                    showToast("Failed to parse project file");
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = "";
+        }
+
+        // Binary STL Export (scaled in millimeters: 1 world unit = 100 mm)
+        function exportSTL() {
+            const pos = currentMeshData.positions;
+            const triCount = currentMeshData.triCount;
+            if (triCount === 0) {
+                showToast("Nothing to export");
+                return;
+            }
+            const buffer = new ArrayBuffer(84 + triCount * 50);
+            const view = new DataView(buffer);
+            const header = "Atelier Forma Binary STL (mm)";
+            for (let i = 0; i < header.length; i++) view.setUint8(i, header.charCodeAt(i));
+            view.setUint32(80, triCount, true);
+
+            let offset = 84;
+            for (let t = 0; t < triCount; t++) {
+                const i9 = t * 9;
+                const ax = pos[i9] * UNIT_TO_MM,     ay = pos[i9 + 1] * UNIT_TO_MM, az = pos[i9 + 2] * UNIT_TO_MM;
+                const bx = pos[i9 + 3] * UNIT_TO_MM, by = pos[i9 + 4] * UNIT_TO_MM, bz = pos[i9 + 5] * UNIT_TO_MM;
+                const cx = pos[i9 + 6] * UNIT_TO_MM, cy = pos[i9 + 7] * UNIT_TO_MM, cz = pos[i9 + 8] * UNIT_TO_MM;
+
+                const ux = bx - ax, uy = by - ay, uz = bz - az;
+                const vx = cx - ax, vy = cy - ay, vz = cz - az;
+                let nx = uy * vz - uz * vy;
+                let ny = uz * vx - ux * vz;
+                let nz = ux * vy - uy * vx;
+                const nl = Math.hypot(nx, ny, nz) || 1;
+                nx /= nl; ny /= nl; nz /= nl;
+
+                view.setFloat32(offset, nx, true); offset += 4;
+                view.setFloat32(offset, ny, true); offset += 4;
+                view.setFloat32(offset, nz, true); offset += 4;
+
+                view.setFloat32(offset, ax, true); offset += 4;
+                view.setFloat32(offset, ay, true); offset += 4;
+                view.setFloat32(offset, az, true); offset += 4;
+
+                view.setFloat32(offset, bx, true); offset += 4;
+                view.setFloat32(offset, by, true); offset += 4;
+                view.setFloat32(offset, bz, true); offset += 4;
+
+                view.setFloat32(offset, cx, true); offset += 4;
+                view.setFloat32(offset, cy, true); offset += 4;
+                view.setFloat32(offset, cz, true); offset += 4;
+
+                view.setUint16(offset, 0, true); offset += 2;
+            }
+
+            triggerDownload(new Blob([buffer], { type: "application/octet-stream" }), safeFilename("stl"));
+            closeModal("export-modal");
+            showToast(`Exported STL (${triCount.toLocaleString()} triangles)`);
+        }
+
+        // Wavefront OBJ Export (scaled in cm)
+        function exportOBJ() {
+            const pos = currentMeshData.positions;
+            const norm = currentMeshData.normals;
+            const triCount = currentMeshData.triCount;
+            if (triCount === 0) {
+                showToast("Nothing to export");
+                return;
+            }
+            const lines = ["# Atelier Forma OBJ Export (cm)", `o ${safeFilename("obj")}`];
+            const vertCount = pos.length / 3;
+            for (let i = 0; i < vertCount; i++) {
+                const i3 = i * 3;
+                lines.push(`v ${(pos[i3] * UNIT_TO_CM).toFixed(4)} ${(pos[i3 + 1] * UNIT_TO_CM).toFixed(4)} ${(pos[i3 + 2] * UNIT_TO_CM).toFixed(4)}`);
+            }
+            for (let i = 0; i < vertCount; i++) {
+                const i3 = i * 3;
+                lines.push(`vn ${norm[i3].toFixed(4)} ${norm[i3 + 1].toFixed(4)} ${norm[i3 + 2].toFixed(4)}`);
+            }
+            for (let t = 0; t < triCount; t++) {
+                const a = t * 3 + 1, b = a + 1, c = a + 2;
+                lines.push(`f ${a}//${a} ${b}//${b} ${c}//${c}`);
+            }
+            triggerDownload(new Blob([lines.join("\n")], { type: "text/plain" }), safeFilename("obj"));
+            closeModal("export-modal");
+            showToast("Exported Wavefront OBJ");
+        }
+
+        function exportPNG() {
+            const dataUrl = captureThumbnailDataURL();
+            const a = document.createElement("a");
+            a.href = dataUrl;
+            a.download = safeFilename("png");
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            closeModal("export-modal");
+            showToast("Saved PNG studio render");
+        }
+
+        // =========================================================================
+        // 10. MODALS, TOASTS & ANIMATION LOOP
+        // =========================================================================
+        function openModal(id) {
+            if (id === "archive-modal") renderShelf();
+            document.getElementById(id).classList.remove("hidden");
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add("hidden");
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById("toast");
+            el.textContent = msg;
+            el.classList.remove("opacity-0");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.add("opacity-0"), 2200);
+        }
+
+        window.addEventListener("resize", () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if (state.tool === "turn") {
+                turntableGroup.rotation.y += 0.025;
+            }
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function () {
+            lucide.createIcons();
+            updatePrismLabels();
+            updateToolParams();
+            updateUndoRedoButtons();
+            rebuildFromHistory();
+            updateCameraTransform();
+            animate();
+        };
+    </script>
+</body>
+</html>
