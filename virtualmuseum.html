@@ -245,153 +245,142 @@
     <!-- ===================================================================== -->
     <!-- STEP 2: 3D SCULPTURES (.OBJ) & 2D ARTWORK CURATION                    -->
     <!-- ===================================================================== -->
-    <main id="view-step-2" class="hidden flex-1 overflow-y-auto p-4 md:p-8 bg-[#0d0f12]">
-        <div class="max-w-6xl mx-auto flex flex-col gap-6 pb-14">
+    <main class="hidden flex-1 overflow-y-auto p-4 md:p-8 bg-[#0d0f12]" id="view-step-2">
+<div class="max-w-6xl mx-auto flex flex-col gap-6 pb-14">
+<!-- =============================================================== -->
+<!-- SECTION A: 3D CREATIONS (.OBJ) CURATOR (UP TO 8 MODELS)         -->
+<!-- =============================================================== -->
 
-            <!-- =============================================================== -->
-            <!-- SECTION A: 3D CREATIONS (.OBJ) CURATOR (UP TO 8 MODELS)         -->
-            <!-- =============================================================== -->
-            <section class="bg-[#13161b] border border-purple-500/25 rounded-2xl p-5 flex flex-col gap-4 shadow-xl">
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div>
-                        <div class="flex items-center gap-2.5 flex-wrap">
-                            <span class="px-2 py-0.5 rounded-lg bg-purple-500/20 border border-purple-400/30 text-[10px] font-bold uppercase tracking-wider text-purple-300">Wavefront .OBJ</span>
-                            <h2 class="font-serif-display text-2xl font-bold text-white">3D Sculptures &amp; Creations</h2>
-                            <span id="sculpture-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-500/20 text-purple-200 border border-purple-400/30">0 / 8 Sculptures</span>
-                        </div>
-                        <p class="text-xs md:text-sm text-gray-400 mt-1">Upload up to 8 pure <code class="text-purple-300">.obj</code> 3D meshes. Materials, lighting, scale, orientation, and plinth style can be customized here and live inside the 3D hall.</p>
-                    </div>
+<!-- MUSEUM AUDIO -->
 
-                    <div class="flex flex-wrap items-center gap-2.5">
-                        <button onclick="addSampleObjSculpture()" class="px-3.5 py-2 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-400/30 text-xs font-medium text-purple-200 transition-all flex items-center gap-1.5">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-purple-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
-                            Add Sample .obj
-                        </button>
-                        <button onclick="clearAllSculptures()" id="btn-clear-obj" class="hidden px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-xs font-medium text-rose-300 transition-all">
-                            Remove 3D Models
-                        </button>
-                    </div>
-                </div>
+<!-- =============================================================== -->
+<!-- SECTION B: 2D WALL ARTWORKS & EXTERIOR POSTER DESIGNER          -->
+<!-- =============================================================== -->
 
-                <!-- .OBJ Upload Dropzone -->
-                <div id="obj-dropzone" onclick="document.getElementById('obj-file-input').click()" class="border-2 border-dashed border-purple-400/25 hover:border-purple-400/70 bg-black/30 hover:bg-purple-500/5 rounded-2xl p-6 text-center cursor-pointer transition-all group">
-                    <input type="file" id="obj-file-input" accept=".obj" multiple class="hidden" onchange="handleObjFileSelect(event)">
-                    <div class="w-12 h-12 rounded-2xl bg-purple-500/10 group-hover:bg-purple-500/20 border border-purple-400/20 flex items-center justify-center mx-auto mb-2.5 transition-all">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-purple-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>
-                        </svg>
-                    </div>
-                    <p class="text-sm md:text-base font-semibold text-white">Click to select or drag &amp; drop up to 8 <span class="text-purple-300">.obj</span> files</p>
-                    <p class="text-xs text-gray-400 mt-1">Auto-centered, auto-grounded &amp; normalized • Supports CAD Z-Up flip &amp; custom gallery materials</p>
-                </div>
+<!-- Exterior Exhibition Poster Designer -->
 
-                <!-- Uploaded 3D Sculptures Grid (Up to 8) -->
-                <div id="sculpture-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <!-- Rendered dynamically -->
-                </div>
-            </section>
+<!-- Drag and Drop 2D Artwork Upload Dropzone -->
 
+<!-- Uploaded 2D Artworks Grid -->
 
-            <!-- MUSEUM AUDIO -->
-            <section class="bg-[#13161b] border border-sky-500/25 rounded-2xl p-5 flex flex-col gap-4 shadow-xl">
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div>
-                        <div class="flex items-center gap-2.5 flex-wrap">
-                            <span class="px-2 py-0.5 rounded-lg bg-sky-500/20 border border-sky-400/30 text-[10px] font-bold uppercase tracking-wider text-sky-300">Audio</span>
-                            <h2 class="font-serif-display text-2xl font-bold text-white">Museum Sound</h2>
-                            <span id="wav-status-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white/5 text-gray-400 border border-white/10">No WAV selected</span>
-                        </div>
-                        <p class="text-xs md:text-sm text-gray-400 mt-1">Choose a WAV soundtrack. It loops during the 3D tour. Procedural footsteps play while the visitor moves.</p>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-2.5">
-                        <input type="file" id="wav-file-input" accept=".wav,audio/wav,audio/x-wav" class="hidden" onchange="handleWavFileSelect(event)">
-                        <button onclick="document.getElementById('wav-file-input').click()" class="px-3.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-xs font-medium text-sky-200 transition-all">Choose WAV</button>
-                        <button id="btn-remove-wav" onclick="removeMuseumAudio()" class="hidden px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-xs font-medium text-rose-300 transition-all">Remove WAV</button>
-                    </div>
-                </div>
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                    <div id="wav-controls" class="hidden bg-black/30 border border-white/10 rounded-xl p-3">
-                        <audio id="museum-background-audio" controls loop preload="metadata" class="w-full"></audio>
-                        <label class="mt-2 flex items-center gap-2 text-xs text-gray-300"><span>Music</span><input id="wav-volume-slider" type="range" min="0" max="1" step="0.05" value="0.40" oninput="setMuseumAudioVolume(parseFloat(this.value))" class="flex-1 accent-sky-500"><span id="wav-volume-label" class="w-9 text-right text-sky-300 font-semibold">40%</span></label>
-                    </div>
-                    <div class="bg-black/30 border border-white/10 rounded-xl p-3 flex flex-col justify-center gap-2">
-                        <label class="flex items-center justify-between gap-3 text-xs text-gray-300 cursor-pointer"><span class="font-semibold text-white">Footsteps</span><input id="footsteps-enabled" type="checkbox" checked onchange="setFootstepsEnabled(this.checked)" class="accent-amber-500"></label>
-                        <label class="flex items-center gap-2 text-xs text-gray-300"><span>Volume</span><input id="footsteps-volume" type="range" min="0" max="1" step="0.05" value="0.45" oninput="setFootstepsVolume(parseFloat(this.value))" class="flex-1 accent-amber-500"><span id="footsteps-volume-label" class="w-9 text-right text-amber-300 font-semibold">45%</span></label>
-                    </div>
-                </div>
-            </section>
-
-            <!-- =============================================================== -->
-            <!-- SECTION B: 2D WALL ARTWORKS & EXTERIOR POSTER DESIGNER          -->
-            <!-- =============================================================== -->
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#13161b] border border-white/10 rounded-2xl p-5">
-                <div>
-                    <div class="flex items-center gap-2.5 flex-wrap">
-                        <h2 class="font-serif-display text-2xl font-bold text-white">2D Wall Artworks</h2>
-                        <span id="curator-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30">0 / 0 Artworks</span>
-                    </div>
-                    <p id="curator-subtitle" class="text-sm text-gray-400 mt-1">Interior capacity is calculated dynamically (1 picture per meter of interior exhibit wall). Outside walls display your exhibition poster.</p>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-2.5">
-                    <button onclick="generateSampleArtworks()" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs md:text-sm font-medium text-gray-200 transition-all flex items-center gap-2">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M12 2v4"/><path d="m16.2 7.8 2.9-2.9"/><path d="M18 12h4"/><path d="m16.2 16.2 2.9 2.9"/><path d="M12 18v4"/><path d="m4.9 19.1 2.9-2.9"/><path d="M2 12h4"/><path d="m4.9 4.9 2.9 2.9"/>
-                        </svg>
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#13161b] border border-white/10 rounded-2xl p-5">
+<div>
+<div class="flex items-center gap-2.5 flex-wrap">
+<h2 class="font-serif-display text-2xl font-bold text-white">2D Wall Artworks</h2>
+<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30" id="curator-badge">0 / 0 Artworks</span>
+</div>
+<p class="text-sm text-gray-400 mt-1" id="curator-subtitle">Interior capacity is calculated dynamically (1 picture per meter of interior exhibit wall). Outside walls display your exhibition poster.</p>
+</div>
+<div class="flex flex-wrap items-center gap-2.5">
+<button class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs md:text-sm font-medium text-gray-200 transition-all flex items-center gap-2" onclick="generateSampleArtworks()">
+<svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M12 2v4"></path><path d="m16.2 7.8 2.9-2.9"></path><path d="M18 12h4"></path><path d="m16.2 16.2 2.9 2.9"></path><path d="M12 18v4"></path><path d="m4.9 19.1 2.9-2.9"></path><path d="M2 12h4"></path><path d="m4.9 4.9 2.9 2.9"></path>
+</svg>
                         Add Sample Paintings
                     </button>
-                    <button onclick="clearAllArtworks()" id="btn-clear-art" class="hidden px-4 py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-xs md:text-sm font-medium text-rose-300 transition-all">
+<button class="hidden px-4 py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-xs md:text-sm font-medium text-rose-300 transition-all" id="btn-clear-art" onclick="clearAllArtworks()">
                         Remove All
                     </button>
-                </div>
-            </div>
-
-            <!-- Exterior Exhibition Poster Designer -->
-            <div class="bg-[#13161b] border border-white/10 rounded-2xl p-5 flex flex-col md:flex-row items-center gap-5">
-                <div class="shrink-0 bg-black/50 p-2 rounded-xl border border-white/10 shadow-inner">
-                    <canvas id="poster-preview-canvas" width="160" height="220" class="w-24 h-[132px] rounded-lg block"></canvas>
-                </div>
-                <div class="flex-1 w-full flex flex-col gap-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <h3 class="text-sm font-semibold text-amber-400 uppercase tracking-wider">Exterior Facade Poster</h3>
-                            <p class="text-xs text-gray-400">Mounted exclusively on outside walls using a random picture from your interior collection.</p>
-                        </div>
-                        <button onclick="randomizePosterArtwork()" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-gray-200 transition-all">
+</div>
+</div><div class="border-2 border-dashed border-white/15 hover:border-amber-400/70 bg-[#13161b]/60 hover:bg-amber-500/5 rounded-2xl p-7 text-center cursor-pointer transition-all group" id="dropzone" onclick="document.getElementById('file-input').click()">
+<input accept="image/*" class="hidden" id="file-input" multiple="" onchange="handleFileSelect(event)" type="file"/>
+<div class="w-12 h-12 rounded-2xl bg-white/5 group-hover:bg-amber-500/20 border border-white/10 flex items-center justify-center mx-auto mb-2.5 transition-all">
+<svg class="w-6 h-6 text-gray-300 group-hover:text-amber-400 transition-colors" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" x2="12" y1="3" y2="15"></line>
+</svg>
+</div>
+<p class="text-base font-semibold text-white">Click to upload or drag &amp; drop 2D artworks here</p>
+<p class="text-xs text-gray-400 mt-1" id="dropzone-cap-label">Supports multiple image selection • Dynamic capacity based on interior wall length</p>
+</div><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4" id="artwork-grid">
+<!-- Cards dynamically rendered here -->
+</div><section class="bg-[#13161b] border border-purple-500/25 rounded-2xl p-5 flex flex-col gap-4 shadow-xl">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div>
+<div class="flex items-center gap-2.5 flex-wrap">
+<span class="px-2 py-0.5 rounded-lg bg-purple-500/20 border border-purple-400/30 text-[10px] font-bold uppercase tracking-wider text-purple-300">Wavefront .OBJ</span>
+<h2 class="font-serif-display text-2xl font-bold text-white">3D Sculptures &amp; Creations</h2>
+<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-500/20 text-purple-200 border border-purple-400/30" id="sculpture-badge">0 / 8 Sculptures</span>
+</div>
+<p class="text-xs md:text-sm text-gray-400 mt-1">Upload up to 8 pure <code class="text-purple-300">.obj</code> 3D meshes. Materials, lighting, scale, orientation, and plinth style can be customized here and live inside the 3D hall.</p>
+</div>
+<div class="flex flex-wrap items-center gap-2.5">
+<button class="px-3.5 py-2 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-400/30 text-xs font-medium text-purple-200 transition-all flex items-center gap-1.5" onclick="addSampleObjSculpture()">
+<svg class="w-4 h-4 text-purple-300" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>
+                            Add Sample .obj
+                        </button>
+<button class="hidden px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-xs font-medium text-rose-300 transition-all" id="btn-clear-obj" onclick="clearAllSculptures()">
+                            Remove 3D Models
+                        </button>
+</div>
+</div>
+<!-- .OBJ Upload Dropzone -->
+<div class="border-2 border-dashed border-purple-400/25 hover:border-purple-400/70 bg-black/30 hover:bg-purple-500/5 rounded-2xl p-6 text-center cursor-pointer transition-all group" id="obj-dropzone" onclick="document.getElementById('obj-file-input').click()">
+<input accept=".obj" class="hidden" id="obj-file-input" multiple="" onchange="handleObjFileSelect(event)" type="file"/>
+<div class="w-12 h-12 rounded-2xl bg-purple-500/10 group-hover:bg-purple-500/20 border border-purple-400/20 flex items-center justify-center mx-auto mb-2.5 transition-all">
+<svg class="w-6 h-6 text-purple-300" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" x2="12" y1="22.08" y2="12"></line>
+</svg>
+</div>
+<p class="text-sm md:text-base font-semibold text-white">Click to select or drag &amp; drop up to 8 <span class="text-purple-300">.obj</span> files</p>
+<p class="text-xs text-gray-400 mt-1">Auto-centered, auto-grounded &amp; normalized • Supports CAD Z-Up flip &amp; custom gallery materials</p>
+</div>
+<!-- Uploaded 3D Sculptures Grid (Up to 8) -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="sculpture-grid">
+<!-- Rendered dynamically -->
+</div>
+</section><section class="bg-[#13161b] border border-indigo-500/25 rounded-2xl p-5 flex flex-col gap-3 shadow-xl"><h2 class="font-serif-display text-2xl font-bold text-white">Film Entrances <span class="text-xs text-indigo-200">Maximum 2</span></h2><p class="text-xs text-gray-400">Select a wall, upload a video and set the film details. During the 3D visit click the Film Entrance plaque. Double-click inside the screening room to return.</p><div id="film-portal-config" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div></section><section class="bg-[#13161b] border border-sky-500/25 rounded-2xl p-5 flex flex-col gap-4 shadow-xl">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div>
+<div class="flex items-center gap-2.5 flex-wrap">
+<span class="px-2 py-0.5 rounded-lg bg-sky-500/20 border border-sky-400/30 text-[10px] font-bold uppercase tracking-wider text-sky-300">Audio</span>
+<h2 class="font-serif-display text-2xl font-bold text-white">Museum Sound</h2>
+<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white/5 text-gray-400 border border-white/10" id="wav-status-badge">No WAV selected</span>
+</div>
+<p class="text-xs md:text-sm text-gray-400 mt-1">Choose a WAV soundtrack. It loops during the 3D tour. Procedural footsteps play while the visitor moves.</p>
+</div>
+<div class="flex flex-wrap items-center gap-2.5">
+<input accept=".wav,audio/wav,audio/x-wav" class="hidden" id="wav-file-input" onchange="handleWavFileSelect(event)" type="file"/>
+<button class="px-3.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-xs font-medium text-sky-200 transition-all" onclick="document.getElementById('wav-file-input').click()">Choose WAV</button>
+<button class="hidden px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-xs font-medium text-rose-300 transition-all" id="btn-remove-wav" onclick="removeMuseumAudio()">Remove WAV</button>
+</div>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+<div class="hidden bg-black/30 border border-white/10 rounded-xl p-3" id="wav-controls">
+<audio class="w-full" controls="" id="museum-background-audio" loop="" preload="metadata"></audio>
+<label class="mt-2 flex items-center gap-2 text-xs text-gray-300"><span>Music</span><input class="flex-1 accent-sky-500" id="wav-volume-slider" max="1" min="0" oninput="setMuseumAudioVolume(parseFloat(this.value))" step="0.05" type="range" value="0.40"/><span class="w-9 text-right text-sky-300 font-semibold" id="wav-volume-label">40%</span></label>
+</div>
+<div class="bg-black/30 border border-white/10 rounded-xl p-3 flex flex-col justify-center gap-2">
+<label class="flex items-center justify-between gap-3 text-xs text-gray-300 cursor-pointer"><span class="font-semibold text-white">Footsteps</span><input checked="" class="accent-amber-500" id="footsteps-enabled" onchange="setFootstepsEnabled(this.checked)" type="checkbox"/></label>
+<label class="flex items-center gap-2 text-xs text-gray-300"><span>Volume</span><input class="flex-1 accent-amber-500" id="footsteps-volume" max="1" min="0" oninput="setFootstepsVolume(parseFloat(this.value))" step="0.05" type="range" value="0.45"/><span class="w-9 text-right text-amber-300 font-semibold" id="footsteps-volume-label">45%</span></label>
+</div>
+</div>
+</section><div class="bg-[#13161b] border border-white/10 rounded-2xl p-5 flex flex-col md:flex-row items-center gap-5">
+<div class="shrink-0 bg-black/50 p-2 rounded-xl border border-white/10 shadow-inner">
+<canvas class="w-24 h-[132px] rounded-lg block" height="220" id="poster-preview-canvas" width="160"></canvas>
+</div>
+<div class="flex-1 w-full flex flex-col gap-3">
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div>
+<h3 class="text-sm font-semibold text-amber-400 uppercase tracking-wider">Exterior Facade Poster</h3>
+<p class="text-xs text-gray-400">Mounted exclusively on outside walls using a random picture from your interior collection.</p>
+</div>
+<button class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-gray-200 transition-all" onclick="randomizePosterArtwork()">
                             Shuffle Poster Image
                         </button>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="text-[10px] uppercase tracking-wider text-gray-400 font-semibold">Poster Line 1 (Headline)</label>
-                            <input type="text" id="poster-line-1" value="ATELIER MODERN" oninput="updatePosterText(1, this.value)" maxlength="36" placeholder="Exhibition Title" class="w-full mt-1 px-3 py-2 rounded-xl bg-black/40 border border-white/10 focus:border-amber-400 focus:outline-none text-sm font-semibold text-white">
-                        </div>
-                        <div>
-                            <label class="text-[10px] uppercase tracking-wider text-gray-400 font-semibold">Poster Line 2 (Subtitle / Dates)</label>
-                            <input type="text" id="poster-line-2" value="CONTEMPORARY WORKS • 2026" oninput="updatePosterText(2, this.value)" maxlength="44" placeholder="Season, Subtitle or Dates" class="w-full mt-1 px-3 py-2 rounded-xl bg-black/40 border border-white/10 focus:border-amber-400 focus:outline-none text-sm text-gray-200">
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Drag and Drop 2D Artwork Upload Dropzone -->
-            <div id="dropzone" onclick="document.getElementById('file-input').click()" class="border-2 border-dashed border-white/15 hover:border-amber-400/70 bg-[#13161b]/60 hover:bg-amber-500/5 rounded-2xl p-7 text-center cursor-pointer transition-all group">
-                <input type="file" id="file-input" accept="image/*" multiple class="hidden" onchange="handleFileSelect(event)">
-                <div class="w-12 h-12 rounded-2xl bg-white/5 group-hover:bg-amber-500/20 border border-white/10 flex items-center justify-center mx-auto mb-2.5 transition-all">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-gray-300 group-hover:text-amber-400 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
-                    </svg>
-                </div>
-                <p class="text-base font-semibold text-white">Click to upload or drag &amp; drop 2D artworks here</p>
-                <p id="dropzone-cap-label" class="text-xs text-gray-400 mt-1">Supports multiple image selection • Dynamic capacity based on interior wall length</p>
-            </div>
-
-            <!-- Uploaded 2D Artworks Grid -->
-            <div id="artwork-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                <!-- Cards dynamically rendered here -->
-            </div>
-        </div>
-    </main>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+<div>
+<label class="text-[10px] uppercase tracking-wider text-gray-400 font-semibold">Poster Line 1 (Headline)</label>
+<input class="w-full mt-1 px-3 py-2 rounded-xl bg-black/40 border border-white/10 focus:border-amber-400 focus:outline-none text-sm font-semibold text-white" id="poster-line-1" maxlength="36" oninput="updatePosterText(1, this.value)" placeholder="Exhibition Title" type="text" value="ATELIER MODERN"/>
+</div>
+<div>
+<label class="text-[10px] uppercase tracking-wider text-gray-400 font-semibold">Poster Line 2 (Subtitle / Dates)</label>
+<input class="w-full mt-1 px-3 py-2 rounded-xl bg-black/40 border border-white/10 focus:border-amber-400 focus:outline-none text-sm text-gray-200" id="poster-line-2" maxlength="44" oninput="updatePosterText(2, this.value)" placeholder="Season, Subtitle or Dates" type="text" value="CONTEMPORARY WORKS • 2026"/>
+</div>
+</div>
+</div>
+</div></div>
+</main>
 
     <!-- ===================================================================== -->
     <!-- STEP 3: 3D VIRTUAL MUSEUM WALKTHROUGH (THREE.JS)                      -->
@@ -399,7 +388,7 @@
     <main id="view-step-3" class="hidden flex-1 relative overflow-hidden bg-black no-select">
         <!-- Three.js WebGL Mount Point -->
         <div id="three-container" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
-        <aside id="museum-control-strip" aria-label="Museum controls"><div class="strip-hint">☰<span>Kontroller</span></div></aside>
+        <aside id="museum-control-strip" aria-label="Museum controls"><div class="strip-hint">☰<span>Controls</span></div></aside>
 
         <!-- Floating Top-Center Clean Video Recording Status Indicator (Not Captured in Video) -->
         <div id="rec-status-pill" class="hidden absolute top-4 left-1/2 -translate-x-1/2 z-30 bg-rose-950/90 backdrop-blur-md border border-rose-500/50 rounded-full px-4 py-1.5 shadow-2xl flex items-center gap-2.5">
@@ -737,11 +726,11 @@
         const GRID_STEP_METERS = 0.5;
         const WALL_HEIGHT = 3.8;
         const WALL_THICKNESS = 0.24;
-        const DEFAULT_FOV = 62;
+        const DEFAULT_FOV = 68;
         const MAX_SCULPTURES = 8;
         const ARTWORK_SIZE_PRESETS = {
-            small:{label:'Küçük',height:0.72,widthFactor:0.62}, medium:{label:'Orta',height:1.05,widthFactor:0.76},
-            large:{label:'Büyük',height:1.38,widthFactor:0.88}, mural:{label:'Duvar resmi',height:2.45,widthFactor:0.96}
+            small:{label:'Small',height:0.55,widthFactor:0.70,slotWidth:0.85}, medium:{label:'Medium',height:1.12,widthFactor:0.88,slotWidth:1.65},
+            large:{label:'Large',height:1.85,widthFactor:0.94,slotWidth:2.80}, mural:{label:'Wall Mural',height:2.45,widthFactor:0.96}
         };
 
         const SCULPTURE_MATERIALS = {
@@ -787,6 +776,7 @@
             // { id, title, artist, note, rawPositions, rawNormals, triangleCount, previewUrl,
             //   material, size, rotationDeg, zUp, onPlinth, lightIntensity, lightTint, turntable }
             sculptures: [],
+            filmPortals: [],
             museumAudio: { fileName: '', url: '', dataUrl: '', volume: 0.40 },
             footsteps: { enabled: true, volume: 0.45 },
             // Active sculpture index in Step 3 HUD
@@ -978,6 +968,7 @@
                 resizeBlueprintCanvas();
                 updateBlueprintStats();
             } else if (step === 2) {
+                renderFilmPortals();
                 nextBtn.classList.remove('hidden');
                 nextLabel.textContent = 'Enter 3D Museum';
                 renderSculptureGrid();
@@ -1469,8 +1460,9 @@
         function getMaxArtworkCapacity() {
             const spatial = analyzeFloorplanSpace();
             let totalCapacity = 0;
+            const reserved = reservedFilmWallIndices();
             spatial.interiorSurfaces.forEach(s => {
-                totalCapacity += s.capacity;
+                if (!reserved.has(s.wallIdx)) totalCapacity += s.capacity;
             });
             return totalCapacity;
         }
@@ -1479,7 +1471,9 @@
             const spatial = analyzeFloorplanSpace();
             let exhibitMeters = 0;
             let totalCapacity = 0;
+            const reserved = reservedFilmWallIndices();
             spatial.interiorSurfaces.forEach(s => {
+                if (reserved.has(s.wallIdx)) return;
                 exhibitMeters += s.length;
                 totalCapacity += s.capacity;
             });
@@ -1605,6 +1599,9 @@
                 bpCtx.lineWidth = wallWidthPx;
                 bpCtx.lineCap = 'round';
                 bpCtx.stroke();
+                bpCtx.save();bpCtx.font='bold 11px sans-serif';bpCtx.textAlign='center';bpCtx.strokeStyle='#10121b';bpCtx.lineWidth=3;bpCtx.fillStyle='#ffffff';
+                bpCtx.strokeText(`W${idx+1}`,(p1.x+p2.x)/2,(p1.y+p2.y)/2-12);
+                bpCtx.fillText(`W${idx+1}`,(p1.x+p2.x)/2,(p1.y+p2.y)/2-12);bpCtx.restore();
 
                 bpCtx.beginPath();
                 bpCtx.moveTo(p1.x, p1.y);
@@ -2563,6 +2560,38 @@
         function updateArtworkSize(index, value) {
             if (!state.artworks[index] || !ARTWORK_SIZE_PRESETS[value]) return;
             state.artworks[index].displaySize = value;
+            if (value !== 'mural') state.artworks[index].muralWall = '';
+            renderArtworkGrid();
+        }
+
+        function muralSurfaceKey(surface, spatial) {
+            const meta = spatial.wallSideMeta[surface.wallIdx];
+            const isA = meta && meta.normA &&
+                meta.normA.nx * surface.nx + meta.normA.ny * surface.ny > 0.5;
+            return `${surface.wallIdx}:${isA ? 'A' : 'B'}`;
+        }
+
+        function reservedFilmWallIndices() {
+            return new Set(state.filmPortals
+                .map(portal => Number(portal.wall))
+                .filter(index => Number.isInteger(index) && index >= 0 && index < state.walls.length));
+        }
+
+        function getMuralWallChoices() {
+            const spatial = analyzeFloorplanSpace();
+            const reserved = reservedFilmWallIndices();
+            return spatial.interiorSurfaces
+                .filter(surface => !reserved.has(surface.wallIdx) && surface.length >= 1.2 && surface.capacity > 0)
+                .map(surface => ({
+                    key: muralSurfaceKey(surface, spatial),
+                    label: `Wall ${surface.wallIdx + 1} · Side ${muralSurfaceKey(surface, spatial).split(':')[1]} · ${surface.length.toFixed(1)} m`
+                }));
+        }
+
+        function updateMuralWall(index, key) {
+            const art = state.artworks[index];
+            if (!art || art.displaySize !== 'mural') return;
+            art.muralWall = key;
             renderArtworkGrid();
         }
 
@@ -2585,6 +2614,75 @@
             showToast('All 2D artworks removed from exhibition.');
         }
 
+        let activeFilm=null, savedMuseumScene=null, savedCameraPose=null, filmVideo=null, filmTexture=null, filmScreen=null, filmIntro=null, filmTimer=null;
+        const filmPlaques=[];
+        function addFilmPortal(){if(state.filmPortals.length>=2)return;state.filmPortals.push({wall:-1,title:'Untitled Film',artist:'',note:'',shape:'rectangle',url:'',fileName:'',volume:0.7,loop:true});renderFilmPortals();}
+        function removeFilmPortal(i){const p=state.filmPortals[i];if(p?.url)URL.revokeObjectURL(p.url);state.filmPortals.splice(i,1);renderFilmPortals();}
+        function setFilmPortal(i,key,value){if(state.filmPortals[i]){state.filmPortals[i][key]=value;if(key==='wall'){renderArtworkGrid();updateBlueprintStats();}}}
+        function uploadFilmPortal(i,e){const f=e.target.files?.[0],p=state.filmPortals[i];if(!f||!p)return;if(!/\.(mp4|webm|mpeg|mpg|mpe|avi|mov)$/i.test(f.name))return showToast('Unsupported video extension.', 'error');if(p.url)URL.revokeObjectURL(p.url);p.url=URL.createObjectURL(f);p.fileName=f.name;renderFilmPortals();}
+        function renderFilmPortals(){const el=document.getElementById('film-portal-config');if(!el)return;el.innerHTML=state.filmPortals.map((p,i)=>`<div class="bg-black/30 border border-white/10 rounded-xl p-3 flex flex-col gap-2 text-xs text-gray-200"><div class="flex justify-between"><b class="text-indigo-200">Film Entrance ${i+1}</b><button onclick="removeFilmPortal(${i})" class="text-rose-300">Remove</button></div>
+        <label>Entrance wall (W number in Blueprint)</label><select class="bg-gray-900 p-2 rounded" onchange="setFilmPortal(${i},'wall',Number(this.value))"><option value="-1">Select wall</option>${state.walls.map((w,n)=>`<option value="${n}" ${p.wall===n?'selected':''}>W${n+1} (${Math.hypot(w.x2-w.x1,w.y2-w.y1).toFixed(1)} m)</option>`).join('')}</select>
+        <label>Room shape</label><select class="bg-gray-900 p-2 rounded" onchange="setFilmPortal(${i},'shape',this.value)">${['rectangle','square'].map(v=>`<option value="${v}" ${p.shape===v?'selected':''}>${v[0].toUpperCase()+v.slice(1)}</option>`).join('')}</select>
+        <label>Film title</label><input class="bg-gray-900 p-2 rounded" value="${escapeHtml(p.title)}" oninput="setFilmPortal(${i},'title',this.value)"><label>Artist / Director</label><input class="bg-gray-900 p-2 rounded" value="${escapeHtml(p.artist)}" oninput="setFilmPortal(${i},'artist',this.value)"><label>Description</label><textarea class="bg-gray-900 p-2 rounded" rows="3" oninput="setFilmPortal(${i},'note',this.value)">${escapeHtml(p.note)}</textarea>
+        <label>Video (MP4, WebM, MPEG, MPG, MPE, AVI, MOV)</label><input type="file" accept=".mp4,.webm,.mpeg,.mpg,.mpe,.avi,.mov" onchange="uploadFilmPortal(${i},event)"><span>${escapeHtml(p.fileName||'No video selected')}</span>${p.url?`<video src="${p.url}" controls playsinline preload="metadata" class="w-full rounded bg-black"></video>`:''}
+        <label>Volume <input type="range" min="0" max="1" step="0.05" value="${p.volume}" oninput="setFilmPortal(${i},'volume',Number(this.value))"></label><label><input type="checkbox" ${p.loop?'checked':''} onchange="setFilmPortal(${i},'loop',this.checked)"> Loop</label></div>`).join('')+(state.filmPortals.length<2?'<button onclick="addFilmPortal()" class="border border-indigo-400/30 rounded-xl p-4 text-indigo-200">+ Add Film Entrance</button>':'');}
+        function filmText(p,intro){const c=document.createElement('canvas');c.width=1024;c.height=576;const x=c.getContext('2d');x.fillStyle='#090c14';x.fillRect(0,0,1024,576);x.textAlign='center';x.fillStyle='#f2e8d9';function lines(t,y,size){x.font=`${size}px Georgia`;let words=String(t||'').split(/\s+/),line='',row=0;for(const word of words){if(x.measureText(line+' '+word).width>850&&line){x.fillText(line,512,y+row*(size+12));line=word;row++;if(row>=3)break;}else line+=(line?' ':'')+word;}if(row<3)x.fillText(line,512,y+row*(size+12));}
+        if(intro){lines(p.title,165,48);lines(p.artist,300,30);lines(p.note,390,23);}else{lines('CLICK TO START',245,52);lines(p.title,355,28);}const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t;}
+        function buildFilmPlaques(){
+            filmPlaques.length=0;
+            state.filmPortals.forEach(p=>{
+                const wall=state.walls[p.wall];if(!wall)return;
+                const dx=wall.x2-wall.x1,dz=wall.y2-wall.y1,len=Math.hypot(dx,dz);
+                if(len<1.3)return;
+                const mx=(wall.x1+wall.x2)/2,mz=(wall.y1+wall.y2)/2;
+                let nx=-dz/len,nz=dx/len;
+                if(nx*(state.spawn.x-mx)+nz*(state.spawn.y-mz)<0){nx=-nx;nz=-nz;}
+                const group=new THREE.Group();
+                group.position.set(mx+nx*(WALL_THICKNESS/2+0.075),0,mz+nz*(WALL_THICKNESS/2+0.075));
+                group.rotation.y=Math.atan2(nx,nz);
+                const width=Math.min(1.8,len*0.82),height=2.55;
+                const frameMat=new THREE.MeshStandardMaterial({color:0x1c171c,roughness:0.82});
+                const brassMat=new THREE.MeshStandardMaterial({color:0x9b8055,metalness:0.55,roughness:0.35});
+                const curtainMat=new THREE.MeshStandardMaterial({color:0x381b29,roughness:0.96,side:THREE.DoubleSide});
+                const top=new THREE.Mesh(new THREE.BoxGeometry(width+0.15,0.12,0.14),frameMat);top.position.set(0,height,0);group.add(top);
+                for(const side of [-1,1]){
+                    const post=new THREE.Mesh(new THREE.BoxGeometry(0.11,height,0.14),frameMat);
+                    post.position.set(side*(width/2+0.05),height/2,0);group.add(post);
+                }
+                // Two pleated dark curtains form a central opening rather than a picture-like window.
+                for(const side of [-1,1]){
+                    for(let i=0;i<8;i++){
+                        const segmentW=width*0.46/8;
+                        const fold=new THREE.Mesh(new THREE.PlaneGeometry(segmentW+0.012,height-0.16),curtainMat);
+                        fold.position.set(side*(0.045+segmentW*(i+0.5)),height/2,0.018+(i%2)*0.055);
+                        group.add(fold);
+                    }
+                }
+                const rail=new THREE.Mesh(new THREE.BoxGeometry(width+0.12,0.035,0.12),brassMat);rail.position.set(0,height-0.05,0.09);group.add(rail);
+                const labelTexture=filmText({title:'FILM ENTRANCE',artist:p.title,note:''},true);
+                const label=new THREE.Mesh(new THREE.PlaneGeometry(width*0.72,0.30),new THREE.MeshBasicMaterial({map:labelTexture,side:THREE.DoubleSide}));
+                label.position.set(0,height+0.26,0.10);group.add(label);
+                // Invisible hit surface covers the doorway, including its centre opening.
+                const hit=new THREE.Mesh(new THREE.PlaneGeometry(width,height),new THREE.MeshBasicMaterial({transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));
+                hit.position.set(0,height/2,0.16);group.add(hit);
+                scene.add(group);
+                filmPlaques.push({mesh:hit,p});
+            });
+        }
+        function enterFilm(p){if(activeFilm)return;if(!p.url)return showToast('Upload a film in Curate first.', 'warning');activeFilm=p;savedMuseumScene=scene;savedCameraPose={pos:camera.position.clone(),rot:camera.rotation.clone(),yaw:player.yaw,pitch:player.pitch};stopAutoTour(false);
+        const filmScene=new THREE.Scene();filmScene.background=new THREE.Color(0x080a12);const w=p.shape==='square'?7:9,d=p.shape==='square'?7:6;
+        const wallMat=new THREE.MeshStandardMaterial({color:0x191820,roughness:1,side:THREE.DoubleSide});
+        const floor=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshStandardMaterial({color:0x15121b,roughness:1}));floor.rotation.x=-Math.PI/2;filmScene.add(floor);
+        [[0,-d/2,w,0],[0,d/2,w,0],[-w/2,0,d,Math.PI/2],[w/2,0,d,Math.PI/2]].forEach(([x,z,len,r])=>{const wall=new THREE.Mesh(new THREE.PlaneGeometry(len,3.5),wallMat);wall.position.set(x,1.75,z);wall.rotation.y=r;filmScene.add(wall);});
+        const bench=new THREE.Mesh(new THREE.BoxGeometry(2.7,0.3,0.7),new THREE.MeshStandardMaterial({color:0x47414e}));bench.position.set(0,0.52,d/2-0.9);filmScene.add(bench);filmScene.add(new THREE.AmbientLight(0x9999b5,0.42));
+        filmVideo=document.createElement('video');filmVideo.playsInline=true;filmVideo.preload='metadata';filmVideo.muted=true;filmVideo.loop=p.loop;filmVideo.volume=p.volume;filmVideo.src=p.url;filmTexture=new THREE.VideoTexture(filmVideo);filmTexture.encoding=THREE.sRGBEncoding;filmIntro=filmText(p,false);
+        filmScreen=new THREE.Mesh(new THREE.PlaneGeometry(5.1,2.87),new THREE.MeshBasicMaterial({map:filmIntro,side:THREE.DoubleSide}));filmScreen.position.set(0,1.85,-d/2+0.15);filmScene.add(filmScreen);
+        scene=filmScene;camera.position.set(0,1.65,d/2-1.5);player.yaw=0;player.pitch=0;camera.quaternion.setFromEuler(new THREE.Euler(0,0,0,'YXZ'));pauseMuseumAudio();showToast('Click the screen to start. Double-click to exit.', 'success');}
+        function startFilm(){if(!activeFilm||!filmVideo)return;clearTimeout(filmTimer);filmVideo.pause();filmVideo.currentTime=0;filmVideo.muted=true;filmIntro?.dispose();filmIntro=filmText(activeFilm,true);filmScreen.material.map=filmIntro;filmScreen.material.needsUpdate=true;
+        filmVideo.play().catch(()=>showToast('Video format not supported by this browser. Try MP4 H.264.', 'warning'));
+        filmTimer=setTimeout(()=>{if(!activeFilm)return;filmVideo.currentTime=0;filmVideo.muted=false;filmScreen.material.map=filmTexture;filmScreen.material.needsUpdate=true;},5000);}
+        function exitFilm(){if(!activeFilm)return;clearTimeout(filmTimer);filmTimer=null;filmVideo?.pause();if(filmVideo){filmVideo.removeAttribute('src');filmVideo.load();}filmTexture?.dispose();filmIntro?.dispose();scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});
+        scene=savedMuseumScene;savedMuseumScene=null;filmVideo=null;filmTexture=null;filmIntro=null;filmScreen=null;activeFilm=null;if(savedCameraPose){camera.position.copy(savedCameraPose.pos);camera.rotation.copy(savedCameraPose.rot);player.yaw=savedCameraPose.yaw;player.pitch=savedCameraPose.pitch;}savedCameraPose=null;playMuseumAudio();showToast('Returned to film entrance.', 'success');}
         function renderArtworkGrid() {
             const count = state.artworks.length;
             const maxCap = getMaxArtworkCapacity();
@@ -2621,7 +2719,8 @@
                     <div class="p-3.5 flex flex-col gap-2 flex-1">
                         <input type="text" value="${escapeHtml(art.title)}" oninput="updateArtworkMeta(${idx}, 'title', this.value)" placeholder="Artwork Title" class="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 focus:border-amber-400 focus:outline-none text-xs font-semibold text-white">
                         <input type="text" value="${escapeHtml(art.artist)}" oninput="updateArtworkMeta(${idx}, 'artist', this.value)" placeholder="Artist, Year" class="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 focus:border-amber-400 focus:outline-none text-[11px] text-gray-300">
-                        <div><label class="block text-[10px] uppercase tracking-wider text-gray-400 font-semibold mb-1">Resim boyutu</label><select onchange="updateArtworkSize(${idx}, this.value)" class="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-[11px] text-amber-200">${Object.entries(ARTWORK_SIZE_PRESETS).map(([key,p])=>`<option value="${key}" ${(art.displaySize||'medium')===key?'selected':''}>${p.label}</option>`).join('')}</select></div>
+                        <div><label class="block text-[10px] uppercase tracking-wider text-gray-400 font-semibold mb-1">Artwork Size</label><select onchange="updateArtworkSize(${idx}, this.value)" class="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-[11px] text-amber-200">${Object.entries(ARTWORK_SIZE_PRESETS).map(([key,p])=>`<option value="${key}" ${(art.displaySize||'medium')===key?'selected':''}>${p.label}</option>`).join('')}</select></div>
+                        ${(art.displaySize === 'mural') ? `<div><label class="block text-[10px] uppercase tracking-wider text-gray-400 font-semibold mb-1">Mural Wall</label><select onchange="updateMuralWall(${idx}, this.value)" class="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-[11px] text-amber-200"><option value="" ${!art.muralWall ? 'selected' : ''}>Auto (best aspect match)</option>${getMuralWallChoices().map(w => `<option value="${w.key}" ${art.muralWall === w.key ? 'selected' : ''}>${w.label}</option>`).join('')}</select><p class="text-[10px] text-gray-500 mt-1">Choose a wall manually, or leave automatic matching on.</p></div>` : ''}
                         <textarea rows="2" oninput="updateArtworkMeta(${idx}, 'note', this.value)" placeholder="Explanation plaque note..." class="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 focus:border-amber-400 focus:outline-none text-[11px] text-gray-400 resize-none">${escapeHtml(art.note)}</textarea>
                     </div>
                 </div>
@@ -3101,7 +3200,7 @@
         }
 
         function adjustZoom(deltaFov) {
-            player.targetFov = Math.max(22, Math.min(78, player.targetFov + deltaFov));
+            player.targetFov = Math.max(22, Math.min(105, player.targetFov + deltaFov));
         }
 
         function resetCameraZoom() {
@@ -3527,6 +3626,7 @@
         }
 
         function dispose3DScene() {
+            if(activeFilm)exitFilm();
             if (videoRec.active) {
                 stopWalkaroundRecording(true);
             }
@@ -4370,8 +4470,10 @@
                 dynamicSpotlights.push(spot);
             }
 
+            buildFilmPlaques();
             // 5. Hang Uploaded 2D Artworks STRICTLY INSIDE (1 picture per meter max capacity)
-            const surfaces = spatial.interiorSurfaces;
+            const reserved = reservedFilmWallIndices();
+            const surfaces = spatial.interiorSurfaces.filter(surface => !reserved.has(surface.wallIdx));
             const textureLoader = new THREE.TextureLoader();
             const frameMat = getFrameMaterial();
             const matBoardMat = new THREE.MeshStandardMaterial({ color: 0xfaf9f5, roughness: 0.9 });
@@ -4380,41 +4482,86 @@
             let hungCount = 0;
 
             if (state.artworks.length > 0 && surfaces.length > 0) {
-                let artIdx = 0;
-                let progressMade = true;
-                while (artIdx < state.artworks.length && progressMade) {
-                    progressMade = false;
-                    for (let s = 0; s < surfaces.length && artIdx < state.artworks.length; s++) {
-                        if (surfaces[s].assignedArtworks.length < surfaces[s].capacity) {
-                            surfaces[s].assignedArtworks.push({
-                                art: state.artworks[artIdx],
-                                globalIndex: artIdx
-                            });
-                            artIdx++;
-                            progressMade = true;
-                        }
-                    }
+                // Reserve a full wall surface for each mural before placing standard paintings.
+                const muralIndices = state.artworks.map((art, index) => ({art, index}))
+                    .filter(entry => entry.art.displaySize === 'mural')
+                    .sort((a, b) => Number(Boolean(b.art.muralWall)) - Number(Boolean(a.art.muralWall)));
+                const regularIndices = state.artworks.map((art, index) => ({art, index}))
+                    .filter(entry => entry.art.displaySize !== 'mural');
+                const reservedSurfaces = new Set();
+                for (const entry of muralIndices) {
+                    const imageAspect = Math.max(0.01, Number(entry.art.aspect) || 1);
+                    const wallHeight = WALL_HEIGHT - 0.20;
+                    // Choose the available wall with the closest aspect ratio to the artwork.
+                    // Log ratio distance treats equally proportionate wider/narrower walls fairly.
+                    const candidates = surfaces.map((surface, index) => ({surface, index}))
+                        .filter(({surface,index}) => !reservedSurfaces.has(index) &&
+                            surface.length >= 1.2 && surface.capacity > 0)
+                        .map(({surface,index}) => ({
+                            index,
+                            key: muralSurfaceKey(surface, spatial),
+                            score: Math.abs(Math.log((surface.length * 0.96 / wallHeight) / imageAspect))
+                        }))
+                        .sort((a,b) => {
+                            // Explicit wall selection takes precedence over aspect matching.
+                            const aManual = entry.art.muralWall && a.key === entry.art.muralWall ? 0 : 1;
+                            const bManual = entry.art.muralWall && b.key === entry.art.muralWall ? 0 : 1;
+                            return aManual - bManual || a.score - b.score;
+                        });
+                    if (!candidates.length) continue;
+                    const surfaceIndex = candidates[0].index;
+                    surfaces[surfaceIndex].assignedArtworks.push({ art: entry.art, globalIndex: entry.index });
+                    reservedSurfaces.add(surfaceIndex);
+                }
+                // Allocate wall length by artwork size, rather than treating all paintings as equal.
+                const usedWallLength = new Map();
+                for (const entry of regularIndices) {
+                    const preset = ARTWORK_SIZE_PRESETS[entry.art.displaySize] || ARTWORK_SIZE_PRESETS.medium;
+                    const desired = preset.slotWidth;
+                    const candidate = surfaces.map((surface, index) => ({surface, index}))
+                        .filter(({surface,index}) => !reservedSurfaces.has(index) && surface.capacity > 0 &&
+                            surface.assignedArtworks.length < surface.capacity &&
+                            (usedWallLength.get(index) || 0) + desired <= surface.length * 0.94)
+                        .sort((a,b) => (usedWallLength.get(a.index) || 0) - (usedWallLength.get(b.index) || 0));
+                    if (!candidate.length) continue;
+                    const {surface,index} = candidate[0];
+                    surface.assignedArtworks.push({art: entry.art, globalIndex: entry.index});
+                    usedWallLength.set(index, (usedWallLength.get(index) || 0) + desired);
                 }
 
                 surfaces.forEach(surface => {
                     const countOnWall = surface.assignedArtworks.length;
                     if (countOnWall === 0) return;
 
-                    const margin = Math.min(0.45, surface.length * 0.12);
+                    const margin = Math.min(0.30, surface.length * 0.06);
                     const usable = Math.max(0.6, surface.length - margin * 2);
-                    const step = usable / countOnWall;
+                    const widths = surface.assignedArtworks.map(item =>
+                        item.art.displaySize === 'mural' ? usable :
+                        (ARTWORK_SIZE_PRESETS[item.art.displaySize] || ARTWORK_SIZE_PRESETS.medium).slotWidth);
+                    const widthTotal = widths.reduce((sum, width) => sum + width, 0);
+                    const layoutScale = Math.min(1, usable / Math.max(0.01, widthTotal));
+                    const actualWidths = widths.map(width => width * layoutScale);
+                    const occupiedWidth = actualWidths.reduce((sum, width) => sum + width, 0);
+                    let runningOffset = margin + (usable - occupiedWidth) / 2;
 
                     surface.assignedArtworks.forEach((item, slotIdx) => {
-                        const distAlongWall = margin + step * (slotIdx + 0.5);
+                        const step = actualWidths[slotIdx];
+                        const distAlongWall = runningOffset + step / 2;
+                        runningOffset += step;
                         const px = surface.x1 + surface.ux * distAlongWall + surface.nx * (WALL_THICKNESS / 2 + 0.025);
                         const pz = surface.y1 + surface.uy * distAlongWall + surface.ny * (WALL_THICKNESS / 2 + 0.025);
 
                         const sizePreset = ARTWORK_SIZE_PRESETS[item.art.displaySize] || ARTWORK_SIZE_PRESETS.medium;
-                        const maxSlotW = Math.min(surface.length * 0.94, Math.max(0.55, step * sizePreset.widthFactor));
-                        const maxSlotH = Math.min(WALL_HEIGHT - 0.62, sizePreset.height);
+                        const isMural = item.art.displaySize === 'mural';
+                        const maxSlotW = isMural ? surface.length * 0.96 : Math.min(surface.length * 0.94, Math.max(0.2, step - 0.18));
+                        const maxSlotH = isMural ? WALL_HEIGHT - 0.20 : Math.min(WALL_HEIGHT - 0.62, sizePreset.height);
                         let artW = maxSlotH * item.art.aspect;
                         let artH = maxSlotH;
-                        if (artW > maxSlotW) {
+                        if (isMural) {
+                            // Fit the entire image inside the chosen wall. Never crop the top or bottom.
+                            artW = Math.min(maxSlotW, maxSlotH * Math.max(0.01, item.art.aspect));
+                            artH = artW / Math.max(0.01, item.art.aspect);
+                        } else if (artW > maxSlotW) {
                             artW = maxSlotW;
                             artH = artW / item.art.aspect;
                         }
@@ -4425,20 +4572,20 @@
                         const totalH = artH + (matBorder + frameBorder) * 2;
 
                         const artGroup = new THREE.Group();
-                        artGroup.position.set(px, 1.74, pz);
+                        artGroup.position.set(px, isMural ? WALL_HEIGHT / 2 : 1.74, pz);
                         artGroup.rotation.y = Math.atan2(surface.nx, surface.ny);
 
                         const frameMesh = new THREE.Mesh(
                             new THREE.BoxGeometry(totalW, totalH, 0.045),
                             frameMat
                         );
-                        artGroup.add(frameMesh);
+                        if (!isMural) artGroup.add(frameMesh);
 
                         const matMesh = new THREE.Mesh(
                             new THREE.BoxGeometry(artW + matBorder * 2, artH + matBorder * 2, 0.05),
                             matBoardMat
                         );
-                        artGroup.add(matMesh);
+                        if (!isMural) artGroup.add(matMesh);
 
                         const artTex = textureLoader.load(item.art.url);
                         artTex.encoding = THREE.sRGBEncoding;
@@ -4454,7 +4601,7 @@
                             baseboardMat
                         );
                         lampBar.position.set(0, totalH / 2 + 0.18, 0.065);
-                        artGroup.add(lampBar);
+                        if (!isMural) artGroup.add(lampBar);
 
                         const lampGlow = new THREE.Mesh(
                             new THREE.PlaneGeometry(Math.min(0.46, artW * 0.55), 0.035),
@@ -4462,7 +4609,7 @@
                         );
                         lampGlow.rotation.x = Math.PI / 2;
                         lampGlow.position.set(0, totalH / 2 + 0.162, 0.08);
-                        artGroup.add(lampGlow);
+                        if (!isMural) artGroup.add(lampGlow);
 
                         const placardTex = createMuseumPlacardTexture(
                             item.art.title,
@@ -4482,7 +4629,7 @@
                         } else {
                             placardMesh.position.set(0, -totalH / 2 - placardH / 2 - 0.09, 0.01);
                         }
-                        artGroup.add(placardMesh);
+                        if (!isMural) artGroup.add(placardMesh);
 
                         scene.add(artGroup);
 
@@ -4497,13 +4644,13 @@
 
                         interactivePaintings.push({
                             mesh: artPlane,
-                            frameMesh,
+                            frameMesh: isMural ? artPlane : frameMesh,
                             artworkIndex: item.globalIndex,
                             worldPos: artWorldPos,
                             normal: normalVec
                         });
 
-                        interactivePlaques.push({
+                        if (!isMural) interactivePlaques.push({
                             mesh: placardMesh,
                             itemType: 'artwork',
                             itemIndex: item.globalIndex,
@@ -4520,7 +4667,7 @@
             // 6. Mount Large Exhibition Posters EXCLUSIVELY on Exterior Facade Walls
             const posterCaseMat = new THREE.MeshStandardMaterial({ color: 0x17191d, roughness: 0.35, metalness: 0.55 });
             const exteriorCandidates = spatial.exteriorSurfaces
-                .filter(s => s.length >= 2.8)
+                .filter(s => !reservedFilmWallIndices().has(s.wallIdx) && s.length >= 2.8)
                 .sort((a, b) => b.length - a.length);
 
             exteriorCandidates.slice(0, 4).forEach((surface, pIdx) => {
@@ -4622,6 +4769,10 @@
 
         function updatePlayerMovement(dt) {
             if (!camera) return;
+            if(activeFilm){
+                camera.quaternion.setFromEuler(new THREE.Euler(player.pitch,player.yaw,0,'YXZ'));
+                return;
+            }
             const footstepPrevX = player.pos.x;
             const footstepPrevZ = player.pos.z;
 
@@ -4877,7 +5028,9 @@
 
             const raycaster = new THREE.Raycaster();
             raycaster.setFromCamera(mouse, camera);
-
+            if(activeFilm){if(raycaster.intersectObject(filmScreen,false).length)startFilm();return;}
+            const portalHits=raycaster.intersectObjects(filmPlaques.map(x=>x.mesh),false);
+            if(portalHits.length&&portalHits[0].distance<9){const portal=filmPlaques.find(x=>x.mesh===portalHits[0].object);if(portal){enterFilm(portal.p);return;}}
             // 1. Check Explanation Plaques (for both 2D paintings and 3D sculptures)
             const plaqueMeshes = interactivePlaques.map(p => p.mesh);
             const plaqueHits = raycaster.intersectObjects(plaqueMeshes, false);
@@ -5258,6 +5411,7 @@
                         height: art.height,
                         aspect: art.aspect,
                         displaySize: ARTWORK_SIZE_PRESETS[art.displaySize] ? art.displaySize : 'medium',
+                        muralWall: art.muralWall || '',
                         dataUrl
                     });
                 }
@@ -5287,6 +5441,7 @@
                     walls: state.walls,
                     spawn: state.spawn,
                     sculptureSpots: state.sculptureSpots,
+                    filmPortals:state.filmPortals.map(({wall,title,artist,note,shape,fileName,volume,loop})=>({wall,title,artist,note,shape,fileName,volume,loop})),
                     posterLine1: state.posterLine1,
                     posterLine2: state.posterLine2,
                     posterSeed: state.posterSeed,
@@ -5364,6 +5519,9 @@
                     ? data.sculptureSpots.slice(0, MAX_SCULPTURES).map(s => ({ x: Number(s.x) || 0, y: Number(s.y) || 0 }))
                     : [];
 
+                state.filmPortals.forEach(p=>{if(p.url)URL.revokeObjectURL(p.url);});
+                state.filmPortals=Array.isArray(data.filmPortals)?data.filmPortals.slice(0,2).map(p=>({...p,shape:p.shape==='square'?'square':'rectangle',url:'',volume:Number.isFinite(p.volume)?p.volume:0.7})):[];
+                renderFilmPortals();
                 state.posterLine1 = typeof data.posterLine1 === 'string' ? data.posterLine1 : 'ATELIER MODERN';
                 state.posterLine2 = typeof data.posterLine2 === 'string' ? data.posterLine2 : 'CONTEMPORARY WORKS • 2026';
                 state.posterSeed = Number.isFinite(data.posterSeed) ? data.posterSeed : 1;
@@ -5405,7 +5563,8 @@
                             width: Number(item.width) || 800,
                             height: Number(item.height) || 600,
                             aspect: Number(item.aspect) || 1.33,
-                            displaySize: ARTWORK_SIZE_PRESETS[item.displaySize] ? item.displaySize : 'medium'
+                            displaySize: ARTWORK_SIZE_PRESETS[item.displaySize] ? item.displaySize : 'medium',
+                            muralWall: typeof item.muralWall === 'string' ? item.muralWall : ''
                         });
                     }
                 }
@@ -5681,8 +5840,10 @@
 
                 initArtworkCurator();
                 init3DControls();
+                document.addEventListener('dblclick',e=>{if(activeFilm){e.preventDefault();exitFilm();}},true);
                 initSculptureModalControls();
                 syncMuseumAudioUI();
+                renderFilmPortals();
                 updatePosterPreview();
             } catch (err) {
                 console.error('Initialization error:', err);
