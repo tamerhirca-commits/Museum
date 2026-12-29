@@ -114,23 +114,50 @@
             Hanga Studio
           </h1>
           <p class="text-[11px] text-[#6d6253] mt-0.5 hidden sm:block">
-            Ukiyo-e Woodblock Carving &amp; Washi Press
+            Woodblock Carving &amp; Washi Press
           </p>
+        </div>
+
+        <!-- Project Name & Edition Counter (used automatically for JPG export) -->
+        <div class="flex items-center gap-1 bg-[#efe8da] border border-[#d7cbb5] rounded-xl px-2 py-1 ml-1 shadow-2xs" title="Project name & counter automatically used when saving JPG prints">
+          <input id="projectNameInput" type="text" value="Cherrytree" maxlength="32" aria-label="Project Name"
+            placeholder="Project name"
+            class="w-24 sm:w-28 bg-transparent text-xs font-semibold text-sumi focus:outline-none focus:bg-white/75 rounded px-1 py-0.5" />
+          <span class="text-[#948673] font-mono text-xs select-none">_</span>
+          <input id="projectCounterInput" type="number" min="1" max="999" value="1" aria-label="Edition Counter"
+            class="w-11 bg-white/60 border border-[#d7cbb5] rounded px-1 py-0.5 text-xs font-mono font-bold text-sumi text-center focus:outline-none focus:border-indigoInk" />
+          <span id="filenamePreviewBadge" class="hidden xl:inline text-[10px] font-mono text-[#736757] pl-1 border-l border-[#d7cbb5] ml-0.5">
+            Cherrytree_01.jpg
+          </span>
         </div>
       </div>
 
       <!-- Global Studio Controls -->
       <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
 
+        <!-- Printmaking Method Switcher: Ukiyo-e (Multi-Plate, default) vs European (Single-Block Reduction) -->
+        <div class="inline-flex rounded-lg bg-[#efe8da] p-0.5 border border-[#d7cbb5] shadow-2xs" role="group" aria-label="Printmaking Method">
+          <button id="btnModeUkiyoe"
+            class="px-2.5 py-1 rounded-md text-xs font-semibold bg-sumi text-washi transition"
+            title="Ukiyo-e Method (Default): Prepare up to 6 separate color plates">
+            Ukiyo-e
+          </button>
+          <button id="btnModeEuropean"
+            class="px-2.5 py-1 rounded-md text-xs font-semibold text-[#5c5245] hover:text-sumi transition"
+            title="European Reduction Method: One single plate irreversibly carved layer by layer until the final color">
+            European
+          </button>
+        </div>
+
         <!-- Toggle OK Registration Silhouettes -->
         <button id="btnToggleSilhouettes"
           class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigoInk text-washi hover:bg-[#1e3843] transition flex items-center gap-1.5 shadow-xs"
-          title="Toggle faint registration silhouettes of OK plates on other plates">
+          title="Toggle faint registration silhouettes of OK plates (or printed layers in European mode)">
           <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
           </svg>
-          <span>OK Ghosts: <strong id="silhouetteStatusText">ON</strong></span>
+          <span><span id="silhouetteModeLabel">OK Ghosts</span>: <strong id="silhouetteStatusText">ON</strong></span>
         </button>
 
         <!-- Toggle Horishi Master Carving Physics -->
@@ -199,19 +226,24 @@
     <aside class="lg:col-span-3 bg-[#fbf8f1] border border-[#dfd4c0] rounded-2xl p-3.5 shadow-sm flex flex-col gap-3">
       <div class="flex items-center justify-between gap-2">
         <div>
-          <h2 class="font-serif font-bold text-sm text-sumi">Wood Plates</h2>
-          <p class="text-[11px] text-[#6e6456]">1 color per plate &bull; <span id="plateCountLabel">1 / 6</span></p>
+          <h2 id="platesPanelTitle" class="font-serif font-bold text-sm text-sumi">Wood Plates</h2>
+          <p id="platesPanelSubtitle" class="text-[11px] text-[#6e6456]">1 color per plate &bull; <span id="plateCountLabel">1 / 6</span></p>
         </div>
         <button id="btnAddPlate"
           class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sumi text-washi hover:bg-[#342f29] disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1 shadow-xs">
           <span>+ Plate</span>
+        </button>
+        <button id="btnFreshEuroBlock"
+          class="hidden px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#7c4d25] text-washi hover:bg-[#663e1c] transition flex items-center gap-1 shadow-xs"
+          title="Start a brand-new uncut woodblock and fresh washi sheet for a new European reduction print">
+          <span>Fresh Block</span>
         </button>
       </div>
 
       <!-- Traditional Ukiyo-e Pigment Quick Swatches for Active Plate -->
       <div class="rounded-xl bg-[#f3ede2] border border-[#e3d8c4] p-2.5">
         <div class="flex items-center justify-between mb-1.5">
-          <span class="text-[11px] font-semibold text-[#5a5043]">Active Plate Pigment</span>
+          <span id="pigmentPickerLabel" class="text-[11px] font-semibold text-[#5a5043]">Active Plate Pigment</span>
           <label class="flex items-center gap-1.5 text-[11px] text-[#5a5043] cursor-pointer">
             <span>Custom</span>
             <input id="activeColorPicker" type="color" value="#1e1c1a" class="w-5 h-5 rounded cursor-pointer border border-[#cbbba2] bg-transparent p-0" />
@@ -220,11 +252,11 @@
         <div id="pigmentSwatches" class="grid grid-cols-8 gap-1.5"></div>
       </div>
 
-      <!-- Plates List Container -->
+      <!-- Plates List Container (Ukiyo-e Mode) / Progressive Reduction Stack (European Mode) -->
       <div id="platesList" class="flex flex-col gap-2 max-h-[420px] lg:max-h-[540px] overflow-y-auto studio-scroll pr-0.5"></div>
 
       <!-- Craft Tip Box -->
-      <div class="rounded-xl bg-[#f3ede2]/80 border border-[#e5dac6] p-2.5 text-[11px] text-[#5e5346] leading-relaxed">
+      <div id="craftTipBox" class="rounded-xl bg-[#f3ede2]/80 border border-[#e5dac6] p-2.5 text-[11px] text-[#5e5346] leading-relaxed">
         <strong class="text-sumi">Horishi Craft Note:</strong>
         Carved recesses stay pale and carry <em>no ink</em>; raised cherry wood transfers pigment onto washi. Stamp <span class="text-vermilion font-bold">OK</span> on a finished plate to project its alignment ghost onto other blocks.
       </div>
@@ -252,12 +284,17 @@
           <span id="activePlateBanner" class="text-xs font-medium text-[#5c5245] hidden sm:inline truncate max-w-[180px]">
             Plate 1 — Sumi Black
           </span>
+          <button id="btnQuickFinishEuro"
+            class="hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-indigoInk text-washi hover:bg-[#1e3843] disabled:opacity-40 disabled:cursor-not-allowed transition shadow-sm"
+            title="Finalize and permanently archive this reduction edition">
+            Finish Edition
+          </button>
           <button id="btnQuickApply"
-            class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-vermilion text-washi hover:bg-[#b03423] transition shadow-sm flex items-center gap-1.5">
+            class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-vermilion text-washi hover:bg-[#b03423] disabled:opacity-45 disabled:cursor-not-allowed transition shadow-sm flex items-center gap-1.5">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2z" />
             </svg>
-            <span>Apply &amp; Print</span>
+            <span id="btnQuickApplyLabel">Apply &amp; Print</span>
           </button>
         </div>
       </div>
@@ -266,6 +303,16 @@
       <!-- PANEL A: CARVING WORKBENCH                                          -->
       <!-- =================================================================== -->
       <div id="carveStagePanel" class="bg-[#fbf8f1] border border-[#dfd4c0] rounded-2xl p-3 sm:p-4 shadow-sm flex flex-col gap-3">
+
+        <!-- European Reduction Completed Banner (shown after finishing a reduction edition) -->
+        <div id="euroFinishedBanner" class="hidden rounded-xl bg-[#f4e4df] border border-[#dba99f] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[#7c2618]">
+          <span>
+            <strong>Reduction block spent:</strong> This edition was permanently archived. Grab a fresh uncut plank to carve a new reduction print.
+          </span>
+          <button id="btnBannerFreshBlock" class="px-2.5 py-1 rounded-lg bg-vermilion text-washi font-semibold hover:bg-[#b03423] transition">
+            Start Fresh Block
+          </button>
+        </div>
 
         <!-- Carving Tools & Blade Controls -->
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -277,7 +324,7 @@
               Carve (Recess)
             </button>
             <button id="btnToolRestore"
-              class="px-2.5 py-1.5 rounded-lg font-semibold text-[#5c5245] hover:text-sumi transition"
+              class="px-2.5 py-1.5 rounded-lg font-semibold text-[#5c5245] hover:text-sumi disabled:opacity-35 disabled:cursor-not-allowed transition"
               title="Umeki wood-inlay patch: raise wood surface so it carries ink">
               Umeki (Raise)
             </button>
@@ -322,17 +369,17 @@
               Undo
             </button>
             <button id="btnFillSolid"
-              class="px-2.5 py-1.5 rounded-lg bg-[#efe8da] hover:bg-[#e4dac6] border border-[#d7cbb5] font-medium transition"
+              class="px-2.5 py-1.5 rounded-lg bg-[#efe8da] hover:bg-[#e4dac6] border border-[#d7cbb5] font-medium transition disabled:opacity-35 disabled:cursor-not-allowed"
               title="Reset entire plate to uncut raised cherry wood">
               Solid Wood
             </button>
             <button id="btnCarveAll"
-              class="px-2.5 py-1.5 rounded-lg bg-[#efe8da] hover:bg-[#e4dac6] border border-[#d7cbb5] font-medium transition"
+              class="px-2.5 py-1.5 rounded-lg bg-[#efe8da] hover:bg-[#e4dac6] border border-[#d7cbb5] font-medium transition disabled:opacity-35 disabled:cursor-not-allowed"
               title="Clear entire plate recessed (blank)">
               Carve All
             </button>
             <button id="btnInvertPlate"
-              class="px-2.5 py-1.5 rounded-lg bg-[#efe8da] hover:bg-[#e4dac6] border border-[#d7cbb5] font-medium transition"
+              class="px-2.5 py-1.5 rounded-lg bg-[#efe8da] hover:bg-[#e4dac6] border border-[#d7cbb5] font-medium transition disabled:opacity-35 disabled:cursor-not-allowed"
               title="Swap protrusions and recesses">
               Invert
             </button>
@@ -454,10 +501,17 @@
 
         <!-- Press Action Buttons -->
         <div class="flex flex-wrap items-center justify-between gap-2.5">
-          <button id="btnApplyPrint"
-            class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-bold bg-vermilion text-washi hover:bg-[#b03423] disabled:opacity-45 disabled:cursor-not-allowed transition shadow-sm flex items-center justify-center gap-2">
-            <span>Apply Plates &amp; Pull Print</span>
-          </button>
+          <div class="flex flex-wrap items-center gap-2 flex-1 sm:flex-none">
+            <button id="btnApplyPrint"
+              class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-bold bg-vermilion text-washi hover:bg-[#b03423] disabled:opacity-45 disabled:cursor-not-allowed transition shadow-sm flex items-center justify-center gap-2">
+              <span id="btnApplyPrintLabel">Apply Plates &amp; Pull Print</span>
+            </button>
+
+            <button id="btnFinishEuroEdition"
+              class="hidden px-4 py-2.5 rounded-xl text-xs font-bold bg-indigoInk text-washi hover:bg-[#1e3843] disabled:opacity-40 disabled:cursor-not-allowed transition shadow-sm">
+              Finish &amp; Archive Edition
+            </button>
+          </div>
 
           <div class="flex items-center gap-2">
             <button id="btnDownloadLatestJpg" disabled
@@ -613,9 +667,17 @@
        * APPLICATION STATE
        * ========================================================================= */
       const state = {
-        plates: [],                // Up to 6 woodblock plates
-        activePlateId: null,       // Selected plate ID
-        showOkSilhouettes: true,   // Show faint ghosts of OK plates on other plates
+        projectName: 'Cherrytree', // User project name used automatically for JPG export
+        printMethod: 'ukiyoe',     // 'ukiyoe' (multi-plate, default) | 'european' (single-plate irreversible reduction)
+        plates: [],                // Up to 6 woodblock plates (Ukiyo-e mode)
+        activePlateId: null,       // Selected plate ID (Ukiyo-e mode)
+        euro: {                    // Single-plate European reduction printmaking state
+          plate: null,             // Single progressively carved woodblock
+          layers: [],              // Committed ink layers stamped onto the working washi
+          washiCanvas: null,       // Live accumulated reduction print canvas
+          isFinished: false,       // True once final edition has been archived
+        },
+        showOkSilhouettes: true,   // Show faint ghosts of OK plates (or printed washi layers in European mode)
         hardshipMode: true,        // Horishi tactile physics: grain drag, knots, multi-pass, blade wear, kake splinters
         soundEnabled: true,        // Procedural Web Audio carving/toishi/baren sound
         sharpness: 100,            // 5..100% steel chisel sharpness
@@ -636,6 +698,7 @@
         splinterFlashes: [],       // Brief visual spark when wood fibers snap
         isPrinting: false,
         lastPrintDataUrl: null,
+        lastPrintFilename: null,
         prints: [],                // Up to 10 permanent prints
         editionCounter: 1,
         modalPrintId: null,
@@ -646,7 +709,13 @@
        * DOM REFERENCES
        * ========================================================================= */
       const el = {
+        projectNameInput: document.getElementById('projectNameInput'),
+        projectCounterInput: document.getElementById('projectCounterInput'),
+        filenamePreviewBadge: document.getElementById('filenamePreviewBadge'),
+        btnModeUkiyoe: document.getElementById('btnModeUkiyoe'),
+        btnModeEuropean: document.getElementById('btnModeEuropean'),
         btnToggleSilhouettes: document.getElementById('btnToggleSilhouettes'),
+        silhouetteModeLabel: document.getElementById('silhouetteModeLabel'),
         silhouetteStatusText: document.getElementById('silhouetteStatusText'),
         btnToggleHardship: document.getElementById('btnToggleHardship'),
         hardshipStatusText: document.getElementById('hardshipStatusText'),
@@ -658,18 +727,27 @@
         btnLoadJson: document.getElementById('btnLoadJson'),
         jsonFileInput: document.getElementById('jsonFileInput'),
 
+        platesPanelTitle: document.getElementById('platesPanelTitle'),
+        platesPanelSubtitle: document.getElementById('platesPanelSubtitle'),
         plateCountLabel: document.getElementById('plateCountLabel'),
         btnAddPlate: document.getElementById('btnAddPlate'),
+        btnFreshEuroBlock: document.getElementById('btnFreshEuroBlock'),
+        pigmentPickerLabel: document.getElementById('pigmentPickerLabel'),
         activeColorPicker: document.getElementById('activeColorPicker'),
         pigmentSwatches: document.getElementById('pigmentSwatches'),
         platesList: document.getElementById('platesList'),
+        craftTipBox: document.getElementById('craftTipBox'),
 
         tabCarve: document.getElementById('tabCarve'),
         tabPress: document.getElementById('tabPress'),
         activePlateBanner: document.getElementById('activePlateBanner'),
+        btnQuickFinishEuro: document.getElementById('btnQuickFinishEuro'),
         btnQuickApply: document.getElementById('btnQuickApply'),
+        btnQuickApplyLabel: document.getElementById('btnQuickApplyLabel'),
 
         carveStagePanel: document.getElementById('carveStagePanel'),
+        euroFinishedBanner: document.getElementById('euroFinishedBanner'),
+        btnBannerFreshBlock: document.getElementById('btnBannerFreshBlock'),
         pressStagePanel: document.getElementById('pressStagePanel'),
 
         btnToolCarve: document.getElementById('btnToolCarve'),
@@ -701,6 +779,8 @@
         washiCanvas: document.getElementById('washiCanvas'),
         barenDisc: document.getElementById('barenDisc'),
         btnApplyPrint: document.getElementById('btnApplyPrint'),
+        btnApplyPrintLabel: document.getElementById('btnApplyPrintLabel'),
+        btnFinishEuroEdition: document.getElementById('btnFinishEuroEdition'),
         btnDownloadLatestJpg: document.getElementById('btnDownloadLatestJpg'),
         btnBackToCarve: document.getElementById('btnBackToCarve'),
 
@@ -1147,8 +1227,32 @@
       }
 
       /* =========================================================================
-       * UTILITY HELPERS (COLOR PARSING, RLE COMPRESSION FOR JSON SAVE/LOAD)
+       * UTILITY HELPERS (PROJECT NAMING, COLOR PARSING, RLE COMPRESSION)
        * ========================================================================= */
+      function sanitizeProjectName(raw) {
+        const cleaned = String(raw || '')
+          .trim()
+          .replace(/[^a-zA-Z0-9_\-\u3000-\u9FFF]+/g, '_')
+          .replace(/^_+|_+$/g, '');
+        return cleaned || 'Hanga';
+      }
+
+      function formatEditionCode(name = state.projectName, counter = state.editionCounter) {
+        const safeName = sanitizeProjectName(name);
+        const safeNum = Math.max(1, Math.min(999, parseInt(counter, 10) || 1));
+        return `${safeName}_${String(safeNum).padStart(2, '0')}`;
+      }
+
+      function updateProjectIdentityUI() {
+        const code = formatEditionCode();
+        if (el.filenamePreviewBadge) {
+          el.filenamePreviewBadge.textContent = `${code}.jpg`;
+        }
+        if (document.activeElement !== el.projectCounterInput) {
+          el.projectCounterInput.value = String(state.editionCounter);
+        }
+      }
+
       function hexToRgb(hex) {
         const clean = (hex || '#1d1b19').replace('#', '');
         const full = clean.length === 3
@@ -1199,7 +1303,7 @@
       }
 
       /* =========================================================================
-       * PLATE MANAGEMENT (1 TO 6 COLOR WOOD PLATES)
+       * PLATE MANAGEMENT (UKIYOE MULTI-PLATE & EUROPEAN REDUCTION BLOCK)
        * ========================================================================= */
       function createPlate({ name, color, initialHeight = 255, ok = false, heightData = null }) {
         const id = `plate_${state.nextPlateUid++}`;
@@ -1214,12 +1318,93 @@
         };
       }
 
+      function initEuroWorkspace(showNotice = false) {
+        if (!state.euro.washiCanvas) {
+          state.euro.washiCanvas = document.createElement('canvas');
+          state.euro.washiCanvas.width = CANVAS_W;
+          state.euro.washiCanvas.height = CANVAS_H;
+        }
+        const eCtx = state.euro.washiCanvas.getContext('2d');
+        eCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+        eCtx.drawImage(washiBaseCanvas, 0, 0);
+
+        // Start European reduction with a light warm ochre pigment on a fresh uncut block
+        state.euro.plate = createPlate({
+          name: 'Reduction Block',
+          color: UKIYOE_PIGMENTS[3].hex, // Ochre Yellow (light-to-dark traditional order)
+          initialHeight: 255,
+          ok: false,
+        });
+        state.euro.layers = [];
+        state.euro.isFinished = false;
+
+        if (state.printMethod === 'european') {
+          resetWashiCanvasBase();
+          syncAllUI();
+          if (showNotice) {
+            showToast('Prepared a fresh uncut cherry-wood block & clean washi sheet for European reduction.', 'success');
+          }
+        }
+      }
+
+      function setPrintMethod(method) {
+        if (state.isPrinting) return;
+        const normalized = method === 'european' ? 'european' : 'ukiyoe';
+        if (state.printMethod === normalized) return;
+        state.printMethod = normalized;
+
+        if (normalized === 'european') {
+          if (!state.euro.plate) initEuroWorkspace(false);
+          // Irreversible reduction strictly forbids raising/restoring carved wood
+          setCarveTool('carve');
+        }
+
+        // Refresh washi press preview to reflect the chosen method's active paper sheet
+        if (normalized === 'european' && state.euro.washiCanvas) {
+          washiCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+          washiCtx.drawImage(state.euro.washiCanvas, 0, 0);
+        } else {
+          resetWashiCanvasBase();
+        }
+
+        syncAllUI();
+        showToast(
+          normalized === 'european'
+            ? 'European Reduction Mode: Carve one plate progressively from light to dark — every cut is irreversible.'
+            : 'Ukiyo-e Mode: Carve up to 6 separate color plates and register them with OK silhouettes.',
+          'info'
+        );
+      }
+
+      function setCarveTool(toolName) {
+        if (state.printMethod === 'european' && toolName === 'restore') {
+          showToast('Umeki wood restoration is disabled in European Reduction mode — carving is irreversible.', 'warn');
+          return;
+        }
+        state.tool = toolName;
+        const isCarve = toolName === 'carve';
+        el.btnToolCarve.className = isCarve
+          ? 'px-2.5 py-1.5 rounded-lg font-semibold bg-sumi text-washi transition'
+          : 'px-2.5 py-1.5 rounded-lg font-semibold text-[#5c5245] hover:text-sumi transition';
+        el.btnToolRestore.className = !isCarve
+          ? 'px-2.5 py-1.5 rounded-lg font-semibold bg-vermilion text-washi transition'
+          : 'px-2.5 py-1.5 rounded-lg font-semibold text-[#5c5245] hover:text-sumi disabled:opacity-35 disabled:cursor-not-allowed transition';
+      }
+
       function getActivePlate() {
+        if (state.printMethod === 'european') {
+          return state.euro.plate;
+        }
         return state.plates.find(p => p.id === state.activePlateId) || state.plates[0] || null;
       }
 
       function pushUndoSnapshot(plate) {
         if (!plate) return;
+        // European reduction mode is strictly irreversible once wood is carved away
+        if (state.printMethod === 'european') {
+          updateUndoButton();
+          return;
+        }
         plate.undoStack.push(new Uint8Array(plate.height));
         if (plate.undoStack.length > MAX_UNDO_STEPS) {
           plate.undoStack.shift();
@@ -1228,6 +1413,10 @@
       }
 
       function undoCarve() {
+        if (state.printMethod === 'european') {
+          showToast('European Reduction carving is irreversible — carved wood cannot be undone.', 'warn');
+          return;
+        }
         const plate = getActivePlate();
         if (!plate || plate.undoStack.length === 0) return;
         plate.height = plate.undoStack.pop();
@@ -1239,63 +1428,77 @@
 
       function updateUndoButton() {
         const plate = getActivePlate();
-        el.btnUndoCarve.disabled = !plate || plate.undoStack.length === 0;
+        if (state.printMethod === 'european') {
+          el.btnUndoCarve.disabled = true;
+          el.btnUndoCarve.title = 'Disabled in European Reduction mode: every chisel cut is irreversible';
+        } else {
+          el.btnUndoCarve.disabled = !plate || plate.undoStack.length === 0;
+          el.btnUndoCarve.title = 'Undo last carving stroke (Ctrl+Z)';
+        }
       }
 
+      // Add a new cherry-wood color plate (up to MAX_PLATES in Ukiyo-e mode)
       function addNewPlate() {
+        if (state.printMethod !== 'ukiyoe') return;
         if (state.plates.length >= MAX_PLATES) {
-          showToast(`Maximum of ${MAX_PLATES} color plates reached.`, 'warn');
+          showToast(`Maximum of ${MAX_PLATES} wood plates reached.`, 'warn');
           return;
         }
-        const preset = UKIYOE_PIGMENTS[state.plates.length % UKIYOE_PIGMENTS.length];
-        const plate = createPlate({
-          name: `Plate ${state.plates.length + 1} — ${preset.name}`,
-          color: preset.hex,
+        const nextIdx = state.plates.length;
+        const pigment = UKIYOE_PIGMENTS[nextIdx % UKIYOE_PIGMENTS.length];
+        const newPlate = createPlate({
+          name: `Plate ${nextIdx + 1} — ${pigment.name}`,
+          color: pigment.hex,
           initialHeight: 255,
           ok: false,
         });
-        state.plates.push(plate);
-        state.activePlateId = plate.id;
+        state.plates.push(newPlate);
+        state.activePlateId = newPlate.id;
+        switchTab('carve');
         syncAllUI();
-        showToast(`Added "${plate.name}" (uncut cherry wood).`, 'success');
+        showToast(`Added ${newPlate.name} (solid cherry wood ready to carve).`, 'success');
       }
 
-      function removePlate(plateId) {
+      // Remove a wood plate by ID (keeping at least 1 plate active)
+      function removePlate(id) {
         if (state.plates.length <= 1) {
-          showToast('You need at least 1 wood plate in the studio.', 'warn');
+          showToast('At least 1 wood plate is required.', 'warn');
           return;
         }
-        const idx = state.plates.findIndex(p => p.id === plateId);
+        const idx = state.plates.findIndex(p => p.id === id);
         if (idx === -1) return;
         const removed = state.plates.splice(idx, 1)[0];
-        if (state.activePlateId === plateId) {
+        if (state.activePlateId === id) {
           state.activePlateId = state.plates[Math.max(0, idx - 1)].id;
         }
         syncAllUI();
         showToast(`Removed "${removed.name}".`, 'info');
       }
 
-      function movePlate(plateId, dir) {
-        const idx = state.plates.findIndex(p => p.id === plateId);
-        const target = idx + dir;
-        if (idx === -1 || target < 0 || target >= state.plates.length) return;
-        const [item] = state.plates.splice(idx, 1);
-        state.plates.splice(target, 0, item);
+      // Reorder a plate earlier (-1) or later (+1) in the printing sequence
+      function movePlate(id, delta) {
+        const idx = state.plates.findIndex(p => p.id === id);
+        const targetIdx = idx + delta;
+        if (idx === -1 || targetIdx < 0 || targetIdx >= state.plates.length) return;
+        const [moved] = state.plates.splice(idx, 1);
+        state.plates.splice(targetIdx, 0, moved);
         renderPlatesList();
       }
 
-      function togglePlateOk(plateId) {
-        const plate = state.plates.find(p => p.id === plateId);
+      // Toggle the red OK hanko stamp to project/hide this plate's ghost silhouette on other blocks
+      function togglePlateOk(id) {
+        const plate = state.plates.find(p => p.id === id);
         if (!plate) return;
         plate.ok = !plate.ok;
         CarvingAudio.playStampThud();
         renderPlatesList();
         renderGhostLayer();
-        if (plate.ok) {
-          showToast(`"${plate.name}" stamped OK — its silhouette now guides other plates.`, 'success');
-        } else {
-          showToast(`Removed OK stamp from "${plate.name}".`, 'info');
-        }
+        showToast(
+          plate.ok
+            ? `Stamped "${plate.name}" OK — its silhouette is now faintly visible on other plates.`
+            : `Removed OK stamp from "${plate.name}".`,
+          'info'
+        );
       }
 
       /* =========================================================================
@@ -1402,6 +1605,17 @@
       function renderGhostLayer() {
         ghostCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
         if (!state.showOkSilhouettes) return;
+
+        // In European Reduction mode, project the faint in-progress washi print layers onto the single block
+        if (state.printMethod === 'european') {
+          if (state.euro.layers.length > 0 && state.euro.washiCanvas) {
+            ghostCtx.save();
+            ghostCtx.globalAlpha = 0.28;
+            ghostCtx.drawImage(state.euro.washiCanvas, 0, 0);
+            ghostCtx.restore();
+          }
+          return;
+        }
 
         const active = getActivePlate();
         if (!active) return;
@@ -1955,6 +2169,11 @@
         if (evt.button !== undefined && evt.button !== 0 && evt.pointerType === 'mouse') return;
         evt.preventDefault();
 
+        if (state.printMethod === 'european' && state.euro.isFinished) {
+          showToast('This reduction edition is finished. Click "Fresh Block" to start a new uncut woodblock.', 'warn');
+          return;
+        }
+
         CarvingAudio.ensureContext();
         const plate = getActivePlate();
         if (!plate) return;
@@ -2227,6 +2446,10 @@
       }
 
       async function runSequentialWashiPrint() {
+        if (state.printMethod === 'european') {
+          await pressEuropeanLayer();
+          return;
+        }
         if (state.isPrinting) return;
         if (state.prints.length >= MAX_PRINTS) {
           showToast(`Edition archive is full (${MAX_PRINTS}/${MAX_PRINTS}). Delete an old edition to pull a new print.`, 'warn');
@@ -2262,7 +2485,143 @@
           await animatePlateTransfer(snapshotCanvas, inkCanvas, plate, i, state.plates.length);
         }
 
-        // Stamp subtle artist vermilion edition seal in bottom-right margin of the finished print
+        archiveCurrentWashiEdition(
+          `${state.plates.length} plate${state.plates.length > 1 ? 's' : ''} (Ukiyo-e)`
+        );
+
+        state.isPrinting = false;
+        syncAllUI();
+      }
+
+      /* =========================================================================
+       * EUROPEAN REDUCTION PRINTING (SINGLE BLOCK, PROGRESSIVE LAYERS)
+       * ========================================================================= */
+      async function pressEuropeanLayer() {
+        if (state.isPrinting) return;
+        if (state.prints.length >= MAX_PRINTS) {
+          showToast(`Edition archive is full (${MAX_PRINTS}/${MAX_PRINTS}). Delete an old edition first.`, 'warn');
+          return;
+        }
+        if (state.euro.isFinished) {
+          showToast('This reduction edition is already finalized. Click "Fresh Block" to begin a new print.', 'warn');
+          return;
+        }
+
+        const plate = state.euro.plate;
+        if (!plate) return;
+
+        CarvingAudio.ensureContext();
+        switchTab('press');
+        state.isPrinting = true;
+        el.btnApplyPrint.disabled = true;
+        el.btnQuickApply.disabled = true;
+        el.btnFinishEuroEdition.disabled = true;
+        el.btnQuickFinishEuro.disabled = true;
+
+        const layerNum = state.euro.layers.length + 1;
+
+        // Snapshot current accumulated reduction print
+        const snapshotCanvas = document.createElement('canvas');
+        snapshotCanvas.width = CANVAS_W;
+        snapshotCanvas.height = CANVAS_H;
+        const snapCtx = snapshotCanvas.getContext('2d');
+        snapCtx.drawImage(state.euro.washiCanvas, 0, 0);
+
+        washiCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+        washiCtx.drawImage(state.euro.washiCanvas, 0, 0);
+
+        const useHandShift = el.chkHandRegister.checked;
+        const shiftX = (useHandShift && layerNum > 1) ? Math.round((Math.random() - 0.5) * 2) : 0;
+        const shiftY = (useHandShift && layerNum > 1) ? Math.round((Math.random() - 0.5) * 2) : 0;
+
+        const layerLabel = `Layer ${layerNum}`;
+        const inkCanvas = buildPlateInkCanvas(plate, shiftX, shiftY);
+        await animatePlateTransfer(
+          snapshotCanvas,
+          inkCanvas,
+          { name: layerLabel, color: plate.color },
+          layerNum - 1,
+          layerNum
+        );
+
+        el.barenDisc.classList.add('hidden');
+
+        // Persist updated reduction paper sheet
+        const eCtx = state.euro.washiCanvas.getContext('2d');
+        eCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+        eCtx.drawImage(el.washiCanvas, 0, 0);
+
+        // Compute remaining raised wood percentage & small thumbnail for layer history
+        let raisedCount = 0;
+        for (let i = 0; i < PIXEL_COUNT; i++) {
+          if (plate.height[i] >= INK_THRESHOLD) raisedCount++;
+        }
+        const raisedPct = Math.round((raisedCount / PIXEL_COUNT) * 100);
+
+        const mini = document.createElement('canvas');
+        mini.width = 58;
+        mini.height = 42;
+        renderPlateThumbnail(plate, mini);
+
+        const pigmentMatch = UKIYOE_PIGMENTS.find(p => p.hex.toLowerCase() === plate.color.toLowerCase());
+        state.euro.layers.push({
+          layerNum,
+          color: plate.color,
+          colorName: pigmentMatch ? pigmentMatch.name : plate.color.toUpperCase(),
+          raisedPct,
+          thumbUrl: mini.toDataURL('image/png'),
+        });
+
+        // Irreversible commit: clear undo stack and suggest next darker pigment automatically
+        plate.undoStack = [];
+        const suggestedOrder = ['#d49b35', '#5c8fa3', '#c83e2b', '#426b4e', '#234457', '#1d1b19'];
+        if (layerNum < suggestedOrder.length) {
+          plate.color = suggestedOrder[layerNum];
+        }
+
+        state.isPrinting = false;
+        syncAllUI();
+        CarvingAudio.playStampThud();
+        showToast(
+          `Stamped Reduction Layer #${layerNum}! Carve further on the same block for Layer #${layerNum + 1}, or click "Finish Edition".`,
+          'success'
+        );
+      }
+
+      function finishEuropeanEdition() {
+        if (state.isPrinting || state.printMethod !== 'european') return;
+        if (state.euro.layers.length === 0) {
+          showToast('Press at least 1 ink layer onto the washi before finalizing the edition.', 'warn');
+          return;
+        }
+        if (state.euro.isFinished) {
+          showToast('This reduction edition is already finalized.', 'info');
+          return;
+        }
+        if (state.prints.length >= MAX_PRINTS) {
+          showToast(`Edition archive is full (${MAX_PRINTS}/${MAX_PRINTS}). Delete an old edition first.`, 'warn');
+          return;
+        }
+
+        switchTab('press');
+        washiCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+        washiCtx.drawImage(state.euro.washiCanvas, 0, 0);
+
+        archiveCurrentWashiEdition(
+          `${state.euro.layers.length} layer${state.euro.layers.length > 1 ? 's' : ''} (European)`
+        );
+
+        // Save sealed version back into euro preview canvas & lock spent block
+        const eCtx = state.euro.washiCanvas.getContext('2d');
+        eCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+        eCtx.drawImage(el.washiCanvas, 0, 0);
+
+        state.euro.isFinished = true;
+        syncAllUI();
+      }
+
+      function archiveCurrentWashiEdition(methodSummary) {
+        // Stamp artist vermilion edition seal in bottom-right margin of the finished print
         washiCtx.save();
         washiCtx.fillStyle = 'rgba(200, 62, 43, 0.82)';
         washiCtx.fillRect(CANVAS_W - 38, CANVAS_H - 42, 22, 26);
@@ -2277,34 +2636,35 @@
 
         el.barenDisc.classList.add('hidden');
 
-        // Export permanent print as high-quality JPG
+        // Export permanent print as high-quality JPG using ProjectName_XX naming
         const jpgDataUrl = el.washiCanvas.toDataURL('image/jpeg', 0.94);
-        const editionNum = state.editionCounter++;
+        const editionCode = formatEditionCode(state.projectName, state.editionCounter);
+        const filename = `${editionCode}.jpg`;
+        state.editionCounter = Math.min(999, state.editionCounter + 1);
+        updateProjectIdentityUI();
+
         const now = new Date();
         const timestamp = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
         const printRecord = {
-          id: `print_${Date.now()}_${editionNum}`,
-          edition: editionNum,
-          title: `Edition #${editionNum}`,
-          meta: `${state.plates.length} plate${state.plates.length > 1 ? 's' : ''} • ${timestamp}`,
+          id: `print_${Date.now()}_${editionCode}`,
+          title: editionCode,
+          filename,
+          meta: `${methodSummary} • ${timestamp}`,
           dataUrl: jpgDataUrl,
         };
 
         state.prints.unshift(printRecord);
         state.lastPrintDataUrl = jpgDataUrl;
+        state.lastPrintFilename = filename;
         el.btnDownloadLatestJpg.disabled = false;
 
-        el.pressStatusText.textContent = `Edition #${editionNum} complete! Print is permanent — rework plates to pull another edition.`;
-        el.pressProgressBadge.textContent = `Edition #${editionNum} Saved`;
-
-        state.isPrinting = false;
-        el.btnApplyPrint.disabled = false;
-        el.btnQuickApply.disabled = false;
+        el.pressStatusText.textContent = `${editionCode} complete! Print is permanent and ready as ${filename}.`;
+        el.pressProgressBadge.textContent = `${editionCode} Saved`;
 
         renderPrintsGallery();
         CarvingAudio.playStampThud();
-        showToast(`Edition #${editionNum} pulled & archived permanently (${state.prints.length}/${MAX_PRINTS}).`, 'success');
+        showToast(`${editionCode} archived permanently (${state.prints.length}/${MAX_PRINTS}).`, 'success');
       }
 
       /* =========================================================================
@@ -2314,7 +2674,10 @@
         try {
           const payload = {
             app: 'HangaStudio-Ukiyoe',
-            version: 2,
+            version: 3,
+            projectName: state.projectName,
+            editionCounter: state.editionCounter,
+            printMethod: state.printMethod,
             width: CANVAS_W,
             height: CANVAS_H,
             exportedAt: new Date().toISOString(),
@@ -2325,18 +2688,26 @@
               encoding: 'rle-height-8',
               rle: encodeHeightRLE(p.height),
             })),
+            euro: state.euro.plate ? {
+              color: state.euro.plate.color,
+              isFinished: state.euro.isFinished,
+              encoding: 'rle-height-8',
+              rle: encodeHeightRLE(state.euro.plate.height),
+              layers: state.euro.layers,
+              washiDataUrl: state.euro.washiCanvas ? state.euro.washiCanvas.toDataURL('image/png') : null,
+            } : null,
           };
 
           const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = `ukiyoe-plates-${new Date().toISOString().slice(0, 10)}.json`;
+          a.download = `${sanitizeProjectName(state.projectName)}_plates.json`;
           document.body.appendChild(a);
           a.click();
           a.remove();
           URL.revokeObjectURL(url);
-          showToast(`Saved ${state.plates.length} woodblock plate(s) as JSON.`, 'success');
+          showToast(`Saved "${sanitizeProjectName(state.projectName)}" studio plates as JSON.`, 'success');
         } catch (err) {
           console.error(err);
           showToast('Failed to export plates JSON.', 'warn');
@@ -2351,6 +2722,15 @@
             if (!data || !Array.isArray(data.plates) || data.plates.length === 0) {
               throw new Error('Invalid plate JSON structure');
             }
+
+            if (typeof data.projectName === 'string' && data.projectName.trim()) {
+              state.projectName = data.projectName.trim();
+              el.projectNameInput.value = state.projectName;
+            }
+            if (typeof data.editionCounter === 'number' && data.editionCounter >= 1) {
+              state.editionCounter = Math.min(999, Math.floor(data.editionCounter));
+            }
+
             const loaded = data.plates.slice(0, MAX_PLATES).map((p, idx) => {
               let heightArr;
               if (Array.isArray(p.rle)) {
@@ -2375,9 +2755,40 @@
 
             state.plates = loaded;
             state.activePlateId = loaded[0].id;
+
+            // Restore European reduction workspace if present in JSON
+            if (data.euro && Array.isArray(data.euro.rle)) {
+              initEuroWorkspace(false);
+              state.euro.plate = createPlate({
+                name: 'Reduction Block',
+                color: data.euro.color || UKIYOE_PIGMENTS[3].hex,
+                heightData: decodeHeightRLE(data.euro.rle, false),
+              });
+              state.euro.layers = Array.isArray(data.euro.layers) ? data.euro.layers : [];
+              state.euro.isFinished = Boolean(data.euro.isFinished);
+              if (data.euro.washiDataUrl) {
+                const img = new Image();
+                img.onload = () => {
+                  const eCtx = state.euro.washiCanvas.getContext('2d');
+                  eCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+                  eCtx.drawImage(img, 0, 0, CANVAS_W, CANVAS_H);
+                  if (state.printMethod === 'european') {
+                    washiCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+                    washiCtx.drawImage(state.euro.washiCanvas, 0, 0);
+                    renderGhostLayer();
+                  }
+                };
+                img.src = data.euro.washiDataUrl;
+              }
+            }
+
+            state.printMethod = data.printMethod === 'european' ? 'european' : 'ukiyoe';
+            if (state.printMethod === 'european') setCarveTool('carve');
+
             switchTab('carve');
+            updateProjectIdentityUI();
             syncAllUI();
-            showToast(`Loaded ${loaded.length} woodblock plate(s) from JSON.`, 'success');
+            showToast(`Loaded "${state.projectName}" (${state.printMethod === 'european' ? 'European' : 'Ukiyo-e'}) from JSON.`, 'success');
           } catch (err) {
             console.error(err);
             showToast('Could not read JSON file. Please select a valid Hanga Studio file.', 'warn');
@@ -2532,9 +2943,13 @@
           createPlate({ name: 'Plate 4 — Sumi Keyblock', color: '#1d1b19', ok: false, heightData: pKey }),
         ];
         state.activePlateId = state.plates[3].id;
+        state.printMethod = 'ukiyoe';
+        state.projectName = 'RedFuji';
+        el.projectNameInput.value = state.projectName;
+        updateProjectIdentityUI();
         switchTab('carve');
         syncAllUI();
-        showToast('Loaded 4-plate "Red Fuji & Wave" sample! Notice the OK ghost silhouettes ready for registration.', 'success');
+        showToast('Loaded 4-plate "Red Fuji & Wave" sample in Ukiyo-e mode!', 'success');
       }
 
       /* =========================================================================
@@ -2600,9 +3015,164 @@
       }
 
       function renderPlatesList() {
-        el.plateCountLabel.textContent = `${state.plates.length} / ${MAX_PLATES}`;
-        el.btnAddPlate.disabled = state.plates.length >= MAX_PLATES;
+        const isEuro = state.printMethod === 'european';
         el.platesList.innerHTML = '';
+
+        // Adapt header mode pills
+        el.btnModeUkiyoe.className = !isEuro
+          ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-sumi text-washi transition'
+          : 'px-2.5 py-1 rounded-md text-xs font-semibold text-[#5c5245] hover:text-sumi transition';
+        el.btnModeEuropean.className = isEuro
+          ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-[#7c4d25] text-washi transition'
+          : 'px-2.5 py-1 rounded-md text-xs font-semibold text-[#5c5245] hover:text-sumi transition';
+
+        // Adapt silhouette button label
+        el.silhouetteModeLabel.textContent = isEuro ? 'Paper Ghost' : 'OK Ghosts';
+
+        // Adapt irreversible carving controls for European Reduction mode
+        el.btnToolRestore.disabled = isEuro;
+        el.btnFillSolid.disabled = isEuro;
+        el.btnInvertPlate.disabled = isEuro;
+        el.btnCarveAll.disabled = isEuro && state.euro.isFinished;
+        el.euroFinishedBanner.classList.toggle('hidden', !(isEuro && state.euro.isFinished));
+
+        if (isEuro) {
+          const plate = state.euro.plate;
+          const nextLayer = state.euro.layers.length + 1;
+
+          el.platesPanelTitle.textContent = 'Reduction Block';
+          el.platesPanelSubtitle.innerHTML = `1 irreversible plate &bull; <span id="plateCountLabel">${state.euro.layers.length} layer${state.euro.layers.length === 1 ? '' : 's'} printed</span>`;
+          el.btnAddPlate.classList.add('hidden');
+          el.btnFreshEuroBlock.classList.remove('hidden');
+          el.pigmentPickerLabel.textContent = `Layer #${nextLayer} Ink Color`;
+
+          el.activePlateBanner.textContent = state.euro.isFinished
+            ? 'Reduction Block (Finished)'
+            : `Reduction Block — Layer #${nextLayer}`;
+
+          el.btnQuickApplyLabel.textContent = `Press Layer #${nextLayer}`;
+          el.btnApplyPrintLabel.textContent = `Press Layer #${nextLayer} onto Washi`;
+          el.btnQuickApply.disabled = state.isPrinting || state.euro.isFinished;
+          el.btnApplyPrint.disabled = state.isPrinting || state.euro.isFinished;
+
+          const canFinish = state.euro.layers.length > 0 && !state.euro.isFinished && !state.isPrinting;
+          el.btnQuickFinishEuro.classList.toggle('hidden', !canFinish);
+          el.btnQuickFinishEuro.disabled = !canFinish;
+          el.btnFinishEuroEdition.classList.toggle('hidden', state.euro.layers.length === 0 || state.euro.isFinished);
+          el.btnFinishEuroEdition.disabled = !canFinish;
+          el.btnBackToCarve.textContent = state.euro.isFinished ? 'Back to Workbench' : `Carve Layer #${nextLayer}`;
+
+          if (!state.isPrinting) {
+            if (state.euro.isFinished) {
+              el.pressProgressBadge.textContent = 'Edition Finalized';
+            } else if (state.euro.layers.length === 0) {
+              el.pressStatusText.textContent = 'Carve areas to remain white, pick a light ink, and press Layer #1 onto washi.';
+              el.pressProgressBadge.textContent = 'Ready for Layer 1';
+            } else {
+              el.pressStatusText.textContent = `${state.euro.layers.length} layer(s) stamped. Carve further into the same block for Layer #${nextLayer}, or finish the edition.`;
+              el.pressProgressBadge.textContent = `${state.euro.layers.length} Layer${state.euro.layers.length > 1 ? 's' : ''} Stamped`;
+            }
+          }
+
+          el.craftTipBox.innerHTML = `
+            <strong class="text-sumi">European Reduction Craft:</strong>
+            Carve progressively on <em>one single block</em> (lightest ink first). Every cut is <strong>irreversible</strong>—you can never restore carved wood. Stamp each layer onto the same washi sheet, then click <span class="text-indigoInk font-bold">Finish Edition</span> after your final dark layer.
+          `;
+
+          // Render Active Single Reduction Block Card
+          if (plate) {
+            let raisedCount = 0;
+            for (let i = 0; i < PIXEL_COUNT; i++) {
+              if (plate.height[i] >= INK_THRESHOLD) raisedCount++;
+            }
+            const raisedPct = Math.round((raisedCount / PIXEL_COUNT) * 100);
+
+            const activeCard = document.createElement('div');
+            activeCard.className = 'rounded-xl border p-2.5 bg-[#f1e9d9] border-[#9c7851] ring-1 ring-[#9c7851]/40 shadow-xs flex items-center gap-2.5';
+
+            const thumb = document.createElement('canvas');
+            thumb.width = 58;
+            thumb.height = 42;
+            thumb.className = 'rounded border border-[#cbbda5] shrink-0 bg-[#efe8da]';
+            renderPlateThumbnail(plate, thumb);
+
+            const info = document.createElement('div');
+            info.className = 'flex-1 min-w-0';
+            info.innerHTML = `
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-xs font-bold text-sumi truncate">${state.euro.isFinished ? 'Spent Block' : `Active: Layer #${nextLayer}`}</span>
+                <span class="text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-vermilion/15 text-vermilion">Irreversible</span>
+              </div>
+              <div class="flex items-center gap-1.5 mt-1 text-[10px] text-[#6d6253]">
+                <span class="w-2.5 h-2.5 rounded-full border border-black/20 shrink-0" style="background:${plate.color}"></span>
+                <span>Raised wood left: <strong>${raisedPct}%</strong></span>
+              </div>
+            `;
+
+            activeCard.append(thumb, info);
+            el.platesList.appendChild(activeCard);
+          }
+
+          // Render Progressive Committed Layers History
+          const histHeader = document.createElement('div');
+          histHeader.className = 'text-[10px] font-semibold uppercase tracking-wider text-[#7a6e5e] pt-1 px-0.5';
+          histHeader.textContent = 'Printed Layers on Washi';
+          el.platesList.appendChild(histHeader);
+
+          if (state.euro.layers.length === 0) {
+            const emptyNote = document.createElement('div');
+            emptyNote.className = 'rounded-xl border border-dashed border-[#d7cbb5] bg-[#f4eee2]/70 p-3 text-center text-[11px] text-[#75695a]';
+            emptyNote.textContent = 'No layers pressed yet. Carve your white highlights and hit "Press Layer #1".';
+            el.platesList.appendChild(emptyNote);
+          } else {
+            state.euro.layers.forEach(layer => {
+              const row = document.createElement('div');
+              row.className = 'rounded-xl border border-[#e2d7c3] bg-white/75 p-2 flex items-center gap-2.5';
+              row.innerHTML = `
+                <img src="${layer.thumbUrl}" alt="Layer ${layer.layerNum}" class="w-[48px] h-[35px] rounded border border-[#cbbda5] shrink-0 object-cover bg-[#efe8da]" />
+                <div class="flex-1 min-w-0">
+                  <div class="text-xs font-semibold text-sumi truncate">Layer #${layer.layerNum} — ${layer.colorName}</div>
+                  <div class="flex items-center gap-1.5 mt-0.5 text-[10px] text-[#6d6253]">
+                    <span class="w-2.5 h-2.5 rounded-full border border-black/20 shrink-0" style="background:${layer.color}"></span>
+                    <span>${layer.raisedPct}% inked &bull; Committed</span>
+                  </div>
+                </div>
+                <span class="text-[10px] font-bold text-indigoInk px-1.5 py-0.5 rounded bg-indigoInk/10">Done</span>
+              `;
+              el.platesList.appendChild(row);
+            });
+          }
+
+          return;
+        }
+
+        // ===== UKIYO-E MULTI-PLATE MODE (DEFAULT) =====
+        el.platesPanelTitle.textContent = 'Wood Plates';
+        el.platesPanelSubtitle.innerHTML = `1 color per plate &bull; <span id="plateCountLabel">${state.plates.length} / ${MAX_PLATES}</span>`;
+        el.btnAddPlate.classList.remove('hidden');
+        el.btnFreshEuroBlock.classList.add('hidden');
+        el.btnAddPlate.disabled = state.plates.length >= MAX_PLATES;
+        el.pigmentPickerLabel.textContent = 'Active Plate Pigment';
+
+        el.btnQuickApplyLabel.textContent = 'Apply & Print';
+        el.btnApplyPrintLabel.textContent = 'Apply Plates & Pull Print';
+        el.btnQuickApply.disabled = state.isPrinting;
+        el.btnApplyPrint.disabled = state.isPrinting;
+        el.btnQuickFinishEuro.classList.add('hidden');
+        el.btnFinishEuroEdition.classList.add('hidden');
+        el.btnBackToCarve.textContent = 'Rework Plates';
+
+        if (!state.isPrinting) {
+          el.pressStatusText.textContent = 'Transfers each wood plate sequentially onto handmade kozo washi paper.';
+          if (!state.lastPrintDataUrl) {
+            el.pressProgressBadge.textContent = 'Ready';
+          }
+        }
+
+        el.craftTipBox.innerHTML = `
+          <strong class="text-sumi">Horishi Craft Note:</strong>
+          Carved recesses stay pale and carry <em>no ink</em>; raised cherry wood transfers pigment onto washi. Stamp <span class="text-vermilion font-bold">OK</span> on a finished plate to project its alignment ghost onto other blocks.
+        `;
 
         const active = getActivePlate();
         if (active) {
@@ -2744,8 +3314,8 @@
           const dlBtn = document.createElement('button');
           dlBtn.className = 'px-2 py-1 rounded-md text-[10px] font-semibold bg-indigoInk text-washi hover:bg-[#1e3843] transition';
           dlBtn.textContent = 'JPG';
-          dlBtn.title = `Download ${pr.title} as JPG`;
-          dlBtn.addEventListener('click', () => downloadJpg(pr.dataUrl, `hanga-${pr.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.jpg`));
+          dlBtn.title = `Download ${pr.filename || (pr.title + '.jpg')}`;
+          dlBtn.addEventListener('click', () => downloadJpg(pr.dataUrl, pr.filename || `${pr.title}.jpg`));
 
           const rmBtn = document.createElement('button');
           rmBtn.className = 'px-1.5 py-1 rounded-md text-[10px] text-[#857766] hover:text-vermilion hover:bg-[#f4e8e6] transition';
@@ -2778,6 +3348,11 @@
         el.carveStagePanel.classList.toggle('hidden', !isCarve);
         el.pressStagePanel.classList.toggle('hidden', isCarve);
 
+        if (!isCarve && state.printMethod === 'european' && state.euro.washiCanvas) {
+          washiCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+          washiCtx.drawImage(state.euro.washiCanvas, 0, 0);
+        }
+
         el.tabCarve.className = isCarve
           ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-sumi text-washi shadow-xs'
           : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-[#5c5245] hover:text-sumi';
@@ -2787,6 +3362,7 @@
       }
 
       function syncAllUI() {
+        updateProjectIdentityUI();
         renderPigmentSwatches();
         renderPlatesList();
         renderCarvingCanvas();
@@ -2799,6 +3375,40 @@
        * EVENT WIRING
        * ========================================================================= */
       function bindEvents() {
+        // Project Name & Counter controls
+        el.projectNameInput.addEventListener('input', e => {
+          state.projectName = e.target.value;
+          updateProjectIdentityUI();
+        });
+        el.projectNameInput.addEventListener('blur', () => {
+          if (!state.projectName.trim()) {
+            state.projectName = 'Cherrytree';
+            el.projectNameInput.value = state.projectName;
+          }
+          updateProjectIdentityUI();
+        });
+        el.projectCounterInput.addEventListener('input', e => {
+          const val = parseInt(e.target.value, 10);
+          if (!Number.isNaN(val) && val >= 1) {
+            state.editionCounter = Math.min(999, val);
+            updateProjectIdentityUI();
+          }
+        });
+        el.projectCounterInput.addEventListener('blur', () => {
+          const val = parseInt(el.projectCounterInput.value, 10);
+          state.editionCounter = (!Number.isNaN(val) && val >= 1) ? Math.min(999, val) : 1;
+          el.projectCounterInput.value = String(state.editionCounter);
+          updateProjectIdentityUI();
+        });
+
+        // Printmaking Method Switcher (Ukiyo-e default vs European Reduction)
+        el.btnModeUkiyoe.addEventListener('click', () => setPrintMethod('ukiyoe'));
+        el.btnModeEuropean.addEventListener('click', () => setPrintMethod('european'));
+        el.btnFreshEuroBlock.addEventListener('click', () => initEuroWorkspace(true));
+        el.btnBannerFreshBlock.addEventListener('click', () => initEuroWorkspace(true));
+        el.btnQuickFinishEuro.addEventListener('click', finishEuropeanEdition);
+        el.btnFinishEuroEdition.addEventListener('click', finishEuropeanEdition);
+
         // Header toggles
         el.btnToggleSilhouettes.addEventListener('click', () => {
           state.showOkSilhouettes = !state.showOkSilhouettes;
@@ -2866,22 +3476,16 @@
 
         el.btnDownloadLatestJpg.addEventListener('click', () => {
           if (state.lastPrintDataUrl) {
-            downloadJpg(state.lastPrintDataUrl, `hanga-edition-${state.editionCounter - 1}.jpg`);
+            downloadJpg(
+              state.lastPrintDataUrl,
+              state.lastPrintFilename || `${formatEditionCode(state.projectName, Math.max(1, state.editionCounter - 1))}.jpg`
+            );
           }
         });
 
         // Carving tools
-        el.btnToolCarve.addEventListener('click', () => {
-          state.tool = 'carve';
-          el.btnToolCarve.className = 'px-2.5 py-1.5 rounded-lg font-semibold bg-sumi text-washi transition';
-          el.btnToolRestore.className = 'px-2.5 py-1.5 rounded-lg font-semibold text-[#5c5245] hover:text-sumi transition';
-        });
-
-        el.btnToolRestore.addEventListener('click', () => {
-          state.tool = 'restore';
-          el.btnToolRestore.className = 'px-2.5 py-1.5 rounded-lg font-semibold bg-vermilion text-washi transition';
-          el.btnToolCarve.className = 'px-2.5 py-1.5 rounded-lg font-semibold text-[#5c5245] hover:text-sumi transition';
-        });
+        el.btnToolCarve.addEventListener('click', () => setCarveTool('carve'));
+        el.btnToolRestore.addEventListener('click', () => setCarveTool('restore'));
 
         el.bladeBtns.forEach(btn => {
           btn.addEventListener('click', () => {
@@ -2918,6 +3522,10 @@
         el.btnUndoCarve.addEventListener('click', undoCarve);
 
         el.btnFillSolid.addEventListener('click', () => {
+          if (state.printMethod === 'european') {
+            showToast('Cannot restore solid wood in European Reduction mode. Use "Fresh Block" to start over.', 'warn');
+            return;
+          }
           const p = getActivePlate();
           if (!p) return;
           pushUndoSnapshot(p);
@@ -2928,6 +3536,10 @@
         });
 
         el.btnCarveAll.addEventListener('click', () => {
+          if (state.printMethod === 'european' && state.euro.isFinished) {
+            showToast('This reduction edition is finished. Click "Fresh Block" to start a new woodblock.', 'warn');
+            return;
+          }
           const p = getActivePlate();
           if (!p) return;
           pushUndoSnapshot(p);
@@ -2938,6 +3550,10 @@
         });
 
         el.btnInvertPlate.addEventListener('click', () => {
+          if (state.printMethod === 'european') {
+            showToast('Cannot invert wood in European Reduction mode — carving is irreversible.', 'warn');
+            return;
+          }
           const p = getActivePlate();
           if (!p) return;
           pushUndoSnapshot(p);
@@ -2972,7 +3588,7 @@
         el.btnModalDownloadJpg.addEventListener('click', () => {
           const pr = state.prints.find(x => x.id === state.modalPrintId);
           if (pr) {
-            downloadJpg(pr.dataUrl, `hanga-${pr.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.jpg`);
+            downloadJpg(pr.dataUrl, pr.filename || `${pr.title}.jpg`);
           }
         });
 
@@ -2992,6 +3608,7 @@
       function init() {
         initProceduralTextures();
         resetWashiCanvasBase();
+        initEuroWorkspace(false);
         bindEvents();
 
         // Start with 1 ready-to-carve Sumi Keyblock cherry-wood plate
